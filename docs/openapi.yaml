@@ -1,0 +1,2181 @@
+openapi: 3.1.0
+info:
+  title: AgriXpert API
+  description: Generated from code. Do not edit docs/openapi.yaml by hand.
+  version: v1
+servers:
+- url: http://localhost
+  description: Generated server url
+security:
+- bearer: []
+paths:
+  /api/v1/me/farmer-profile:
+    put:
+      tags:
+      - Me
+      operationId: farmerProfile
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/FarmerProfileRequest"
+        required: true
+      responses:
+        "200":
+          description: OK
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/MeResponse"
+  /api/v1/farms/{farmId}:
+    get:
+      tags:
+      - Farms
+      operationId: get
+      parameters:
+      - name: farmId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      responses:
+        "200":
+          description: OK
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/FarmResponse"
+    put:
+      tags:
+      - Farms
+      operationId: update
+      parameters:
+      - name: farmId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/FarmRequest"
+        required: true
+      responses:
+        "200":
+          description: OK
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/FarmResponse"
+    delete:
+      tags:
+      - Farms
+      summary: Archive a farm. Its history is kept.
+      operationId: archive
+      parameters:
+      - name: farmId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      responses:
+        "204":
+          description: No Content
+  /api/v1/experts/me/profile:
+    put:
+      tags:
+      - Expert account
+      summary: Create or replace the profile. Allowed in DRAFT and NEEDS_MORE_DOCUMENTS.
+      operationId: saveProfile
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ExpertProfileRequest"
+        required: true
+      responses:
+        "200":
+          description: OK
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/MyExpertResponse"
+  /api/v1/cycles/{cycleId}:
+    get:
+      tags:
+      - Crops
+      operationId: get_1
+      parameters:
+      - name: cycleId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      responses:
+        "200":
+          description: OK
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/CycleResponse"
+    put:
+      tags:
+      - Crops
+      operationId: update_1
+      parameters:
+      - name: cycleId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CycleRequest"
+        required: true
+      responses:
+        "200":
+          description: OK
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/CycleResponse"
+  /api/v1/uploads/presign:
+    post:
+      tags:
+      - Uploads
+      summary: Get a signed URL to upload one file. Then pass uploadId to the record
+        that uses it.
+      operationId: presign
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/PresignRequest"
+        required: true
+      responses:
+        "201":
+          description: Created
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/PresignResponse"
+  /api/v1/me/role:
+    post:
+      tags:
+      - Me
+      summary: Choose FARMER or EXPERT once. Call /auth/refresh afterwards for a token
+        with the role.
+      operationId: chooseRole
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ChooseRoleRequest"
+        required: true
+      responses:
+        "200":
+          description: OK
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/MeResponse"
+  /api/v1/farms:
+    get:
+      tags:
+      - Farms
+      operationId: list
+      responses:
+        "200":
+          description: OK
+          content:
+            '*/*':
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/FarmResponse"
+    post:
+      tags:
+      - Farms
+      summary: "Create a farm. 201 when created, 200 when a farm with this client\
+        \ id already exists."
+      operationId: create
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/FarmRequest"
+        required: true
+      responses:
+        "200":
+          description: OK
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/FarmResponse"
+  /api/v1/farms/{farmId}/soil-reports:
+    get:
+      tags:
+      - Farms
+      operationId: soilReports
+      parameters:
+      - name: farmId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      responses:
+        "200":
+          description: OK
+          content:
+            '*/*':
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/SoilReportResponse"
+    post:
+      tags:
+      - Farms
+      operationId: addSoilReport
+      parameters:
+      - name: farmId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/SoilReportRequest"
+        required: true
+      responses:
+        "201":
+          description: Created
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/SoilReportResponse"
+  /api/v1/farms/{farmId}/cycles:
+    get:
+      tags:
+      - Crops
+      operationId: list_1
+      parameters:
+      - name: farmId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      responses:
+        "200":
+          description: OK
+          content:
+            '*/*':
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/CycleResponse"
+    post:
+      tags:
+      - Crops
+      summary: "Start a crop cycle. 201 when created, 200 when this client id already\
+        \ exists."
+      operationId: create_1
+      parameters:
+      - name: farmId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CycleRequest"
+        required: true
+      responses:
+        "200":
+          description: OK
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/CycleResponse"
+  /api/v1/experts/me/submit:
+    post:
+      tags:
+      - Expert account
+      summary: Send the profile and documents for verification (DRAFT or NEEDS_MORE_DOCUMENTS
+        → PENDING)
+      operationId: submit
+      responses:
+        "200":
+          description: OK
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/MyExpertResponse"
+  /api/v1/experts/me/documents:
+    post:
+      tags:
+      - Expert account
+      summary: Attach an uploaded verification document (purpose EXPERT_DOCUMENT)
+      operationId: addDocument
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/AddDocumentRequest"
+        required: true
+      responses:
+        "201":
+          description: Created
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/MyExpertResponse"
+  /api/v1/cycles/{cycleId}/close:
+    post:
+      tags:
+      - Crops
+      summary: "Close a cycle after harvest, with optional yield, cost and revenue"
+      operationId: close
+      parameters:
+      - name: cycleId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CloseCycleRequest"
+        required: true
+      responses:
+        "200":
+          description: OK
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/CycleResponse"
+  /api/v1/cycles/{cycleId}/activities:
+    get:
+      tags:
+      - Crops
+      summary: "The cycle's timeline, oldest first"
+      operationId: activities
+      parameters:
+      - name: cycleId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      responses:
+        "200":
+          description: OK
+          content:
+            '*/*':
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/ActivityResponse"
+    post:
+      tags:
+      - Crops
+      summary: "Log an activity, optionally with one photo. 201 when created, 200\
+        \ for a retried client id."
+      operationId: logActivity
+      parameters:
+      - name: cycleId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ActivityRequest"
+        required: true
+      responses:
+        "200":
+          description: OK
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/ActivityResponse"
+  /api/v1/consents:
+    get:
+      tags:
+      - Me
+      operationId: consents
+      responses:
+        "200":
+          description: OK
+          content:
+            '*/*':
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/ConsentResponse"
+    post:
+      tags:
+      - Me
+      operationId: recordConsent
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/RecordConsentRequest"
+        required: true
+      responses:
+        "201":
+          description: Created
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/ConsentResponse"
+  /api/v1/auth/refresh:
+    post:
+      tags:
+      - Auth
+      operationId: refresh
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/RefreshRequest"
+        required: true
+      responses:
+        "200":
+          description: OK
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/TokenResponse"
+      security: []
+  /api/v1/auth/otp/verify:
+    post:
+      tags:
+      - Auth
+      operationId: verifyOtp
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/OtpVerifyRequest"
+        required: true
+      responses:
+        "200":
+          description: OK
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/TokenResponse"
+      security: []
+  /api/v1/auth/otp/request:
+    post:
+      tags:
+      - Auth
+      operationId: requestOtp
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/OtpRequest"
+        required: true
+      responses:
+        "202":
+          description: Accepted
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/OtpRequestResponse"
+      security: []
+  /api/v1/auth/logout:
+    post:
+      tags:
+      - Auth
+      operationId: logout
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/LogoutRequest"
+      responses:
+        "204":
+          description: No Content
+  /api/v1/admin/experts/{expertId}/review:
+    post:
+      tags:
+      - "Admin: expert verification"
+      summary: "Approve, reject, request documents, suspend or reactivate. Audit-logged\
+        \ with the reason."
+      operationId: review
+      parameters:
+      - name: expertId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ReviewRequest"
+        required: true
+      responses:
+        "200":
+          description: OK
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/AdminExpertDetail"
+  /api/v1/admin/experts/{expertId}/documents/{documentId}/link:
+    post:
+      tags:
+      - "Admin: expert verification"
+      summary: Short-lived link to open one document. Each request is audit-logged.
+      operationId: documentLink
+      parameters:
+      - name: expertId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - name: documentId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      responses:
+        "200":
+          description: OK
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/DocumentLinkResponse"
+  /api/v1/admin/auth/totp:
+    post:
+      tags:
+      - Admin auth
+      summary: "Step 2 of admin sign-in: authenticator code. Returns access and refresh\
+        \ tokens."
+      operationId: totp
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/AdminTotpRequest"
+        required: true
+      responses:
+        "200":
+          description: OK
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/TokenResponse"
+      security: []
+  /api/v1/admin/auth/login:
+    post:
+      tags:
+      - Admin auth
+      summary: "Step 1 of admin sign-in: email and password"
+      operationId: login
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/AdminLoginRequest"
+        required: true
+      responses:
+        "200":
+          description: OK
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/AdminLoginResponse"
+      security: []
+  /api/v1/me:
+    get:
+      tags:
+      - Me
+      operationId: me
+      responses:
+        "200":
+          description: OK
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/MeResponse"
+    patch:
+      tags:
+      - Me
+      operationId: update_2
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/UpdateMeRequest"
+        required: true
+      responses:
+        "200":
+          description: OK
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/MeResponse"
+  /api/v1/specializations:
+    get:
+      tags:
+      - Experts
+      operationId: specializations
+      responses:
+        "200":
+          description: OK
+          content:
+            '*/*':
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/SpecializationResponse"
+  /api/v1/experts:
+    get:
+      tags:
+      - Experts
+      summary: "Verified experts, optionally filtered. Ranking and paging arrive in\
+        \ M3."
+      operationId: list_2
+      parameters:
+      - name: specializationId
+        in: query
+        required: false
+        schema:
+          type: string
+          format: uuid
+      - name: cropId
+        in: query
+        required: false
+        schema:
+          type: string
+          format: uuid
+      - name: language
+        in: query
+        required: false
+        schema:
+          type: string
+          pattern: "[a-z]{2}"
+      responses:
+        "200":
+          description: OK
+          content:
+            '*/*':
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/PublicExpertResponse"
+  /api/v1/experts/{expertId}:
+    get:
+      tags:
+      - Experts
+      operationId: get_2
+      parameters:
+      - name: expertId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      responses:
+        "200":
+          description: OK
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/PublicExpertResponse"
+  /api/v1/experts/me:
+    get:
+      tags:
+      - Expert account
+      operationId: me_1
+      responses:
+        "200":
+          description: OK
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/MyExpertResponse"
+  /api/v1/crops:
+    get:
+      tags:
+      - Crops
+      summary: "Crop master data, for pickers"
+      operationId: crops
+      responses:
+        "200":
+          description: OK
+          content:
+            '*/*':
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/CropResponse"
+  /api/v1/admin/experts:
+    get:
+      tags:
+      - "Admin: expert verification"
+      summary: "Verification queue, oldest submission first. Default status: PENDING\
+        \ and UNDER_REVIEW."
+      operationId: queue
+      parameters:
+      - name: status
+        in: query
+        required: false
+        schema:
+          type: array
+          items:
+            type: string
+            enum:
+            - DRAFT
+            - PENDING
+            - UNDER_REVIEW
+            - NEEDS_MORE_DOCUMENTS
+            - VERIFIED
+            - REJECTED
+            - SUSPENDED
+      responses:
+        "200":
+          description: OK
+          content:
+            '*/*':
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/AdminExpertSummary"
+  /api/v1/admin/experts/{expertId}:
+    get:
+      tags:
+      - "Admin: expert verification"
+      operationId: detail
+      parameters:
+      - name: expertId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      responses:
+        "200":
+          description: OK
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/AdminExpertDetail"
+  /api/v1/admin/audit-logs:
+    get:
+      tags:
+      - "Admin: audit log"
+      summary: "Filter by entity (e.g. expert + id), actor or action prefix (e.g.\
+        \ expert.verification)"
+      operationId: list_3
+      parameters:
+      - name: entityType
+        in: query
+        required: false
+        schema:
+          type: string
+      - name: entityId
+        in: query
+        required: false
+        schema:
+          type: string
+      - name: actorId
+        in: query
+        required: false
+        schema:
+          type: string
+          format: uuid
+      - name: action
+        in: query
+        required: false
+        schema:
+          type: string
+      - name: cursor
+        in: query
+        required: false
+        schema:
+          type: string
+      - name: limit
+        in: query
+        required: false
+        schema:
+          type: integer
+          format: int32
+          default: 50
+      responses:
+        "200":
+          description: OK
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/AuditLogPage"
+  /api/v1/experts/me/documents/{documentId}:
+    delete:
+      tags:
+      - Expert account
+      operationId: removeDocument
+      parameters:
+      - name: documentId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      responses:
+        "200":
+          description: OK
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/MyExpertResponse"
+components:
+  schemas:
+    FarmerProfileRequest:
+      type: object
+      properties:
+        name:
+          type: string
+          maxLength: 120
+          minLength: 0
+        state:
+          type: string
+          maxLength: 100
+          minLength: 0
+        district:
+          type: string
+          maxLength: 100
+          minLength: 0
+        taluka:
+          type: string
+          maxLength: 100
+          minLength: 0
+        village:
+          type: string
+          maxLength: 100
+          minLength: 0
+        email:
+          type: string
+          format: email
+          maxLength: 254
+          minLength: 0
+        experienceYears:
+          type: integer
+          format: int32
+          maximum: 80
+          minimum: 0
+      required:
+      - district
+      - name
+      - state
+      - taluka
+      - village
+    FarmerProfileResponse:
+      type: object
+      properties:
+        name:
+          type: string
+        state:
+          type: string
+        district:
+          type: string
+        taluka:
+          type: string
+        village:
+          type: string
+        email:
+          type: string
+        experienceYears:
+          type: integer
+          format: int32
+      required:
+      - district
+      - name
+      - state
+      - taluka
+      - village
+    MeResponse:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        mobile:
+          type: string
+        role:
+          type: string
+          enum:
+          - FARMER
+          - EXPERT
+          - ADMIN
+        language:
+          type: string
+        status:
+          type: string
+          enum:
+          - ACTIVE
+          - SUSPENDED
+          - DELETED
+        farmerProfile:
+          $ref: "#/components/schemas/FarmerProfileResponse"
+        registrationComplete:
+          type: boolean
+      required:
+      - id
+      - language
+      - mobile
+      - registrationComplete
+      - status
+    FarmRequest:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        name:
+          type: string
+          maxLength: 120
+          minLength: 0
+        state:
+          type: string
+          maxLength: 100
+          minLength: 0
+        district:
+          type: string
+          maxLength: 100
+          minLength: 0
+        taluka:
+          type: string
+          maxLength: 100
+          minLength: 0
+        village:
+          type: string
+          maxLength: 100
+          minLength: 0
+        latitude:
+          type: number
+          maximum: 90
+          minimum: -90
+        longitude:
+          type: number
+          maximum: 180
+          minimum: -180
+        area:
+          type: number
+          exclusiveMinimum: 0
+        areaUnit:
+          type: string
+          enum:
+          - ACRE
+          - HECTARE
+          - GUNTHA
+          - BIGHA
+        soilType:
+          type: string
+          enum:
+          - BLACK
+          - RED
+          - ALLUVIAL
+          - LATERITE
+          - SANDY
+          - CLAY
+          - LOAMY
+          - OTHER
+        irrigationType:
+          type: string
+          enum:
+          - DRIP
+          - SPRINKLER
+          - FLOOD
+          - FURROW
+          - RAINFED
+          - OTHER
+        waterSource:
+          type: string
+          enum:
+          - WELL
+          - BOREWELL
+          - CANAL
+          - RIVER
+          - POND
+          - RAINWATER
+          - OTHER
+        tenure:
+          type: string
+          enum:
+          - OWNED
+          - LEASED
+          - SHARECROPPED
+          - OTHER
+      required:
+      - area
+      - areaUnit
+      - district
+      - name
+      - state
+      - taluka
+      - village
+    FarmResponse:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        farmCode:
+          type: string
+          example: FRM-000123
+        name:
+          type: string
+        state:
+          type: string
+        district:
+          type: string
+        taluka:
+          type: string
+        village:
+          type: string
+        latitude:
+          type: number
+        longitude:
+          type: number
+        area:
+          type: number
+        areaUnit:
+          type: string
+          enum:
+          - ACRE
+          - HECTARE
+          - GUNTHA
+          - BIGHA
+        soilType:
+          type: string
+          enum:
+          - BLACK
+          - RED
+          - ALLUVIAL
+          - LATERITE
+          - SANDY
+          - CLAY
+          - LOAMY
+          - OTHER
+        irrigationType:
+          type: string
+          enum:
+          - DRIP
+          - SPRINKLER
+          - FLOOD
+          - FURROW
+          - RAINFED
+          - OTHER
+        waterSource:
+          type: string
+          enum:
+          - WELL
+          - BOREWELL
+          - CANAL
+          - RIVER
+          - POND
+          - RAINWATER
+          - OTHER
+        tenure:
+          type: string
+          enum:
+          - OWNED
+          - LEASED
+          - SHARECROPPED
+          - OTHER
+        createdAt:
+          type: string
+          format: date-time
+      required:
+      - area
+      - areaUnit
+      - createdAt
+      - district
+      - farmCode
+      - id
+      - name
+      - state
+      - taluka
+      - village
+    ExpertProfileRequest:
+      type: object
+      properties:
+        name:
+          type: string
+          maxLength: 120
+          minLength: 0
+        email:
+          type: string
+          format: email
+          maxLength: 254
+          minLength: 0
+        photoUploadId:
+          type: string
+          format: uuid
+        yearsExperience:
+          type: integer
+          format: int32
+          maximum: 70
+          minimum: 0
+        bio:
+          type: string
+          maxLength: 1000
+          minLength: 0
+        organization:
+          type: string
+          maxLength: 160
+          minLength: 0
+        state:
+          type: string
+          maxLength: 100
+          minLength: 0
+        district:
+          type: string
+          maxLength: 100
+          minLength: 0
+        languages:
+          type: array
+          items:
+            type: string
+            minLength: 1
+            pattern: "[a-z]{2}"
+          maxItems: 10
+          minItems: 0
+        specializationIds:
+          type: array
+          items:
+            type: string
+            format: uuid
+          maxItems: 10
+          minItems: 0
+          uniqueItems: true
+        cropIds:
+          type: array
+          items:
+            type: string
+            format: uuid
+          maxItems: 30
+          minItems: 0
+        qualifications:
+          type: array
+          items:
+            $ref: "#/components/schemas/QualificationDto"
+          maxItems: 10
+          minItems: 0
+      required:
+      - bio
+      - district
+      - languages
+      - name
+      - qualifications
+      - specializationIds
+      - state
+      - yearsExperience
+    QualificationDto:
+      type: object
+      properties:
+        degree:
+          type: string
+          maxLength: 160
+          minLength: 0
+        institution:
+          type: string
+          maxLength: 200
+          minLength: 0
+        yearCompleted:
+          type: integer
+          format: int32
+          maximum: 2100
+          minimum: 1950
+      required:
+      - degree
+      - institution
+    CropRef:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        code:
+          type: string
+        names:
+          type: object
+          additionalProperties:
+            type: string
+      required:
+      - code
+      - id
+      - names
+    DocumentResponse:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        type:
+          type: string
+          enum:
+          - GOVERNMENT_ID
+          - EDUCATION
+          - PROFESSIONAL_CERTIFICATE
+          - ORGANIZATION_AFFILIATION
+        status:
+          type: string
+          enum:
+          - UPLOADED
+          - CHECKED
+        uploadedAt:
+          type: string
+          format: date-time
+      required:
+      - id
+      - status
+      - type
+      - uploadedAt
+    ExpertProfileResponse:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        name:
+          type: string
+        email:
+          type: string
+        photoUrl:
+          type: string
+          format: uri
+        yearsExperience:
+          type: integer
+          format: int32
+        bio:
+          type: string
+        organization:
+          type: string
+        state:
+          type: string
+        district:
+          type: string
+        languages:
+          type: array
+          items:
+            type: string
+        specializations:
+          type: array
+          items:
+            $ref: "#/components/schemas/SpecializationResponse"
+        crops:
+          type: array
+          items:
+            $ref: "#/components/schemas/CropRef"
+        qualifications:
+          type: array
+          items:
+            $ref: "#/components/schemas/QualificationDto"
+      required:
+      - bio
+      - crops
+      - district
+      - id
+      - languages
+      - name
+      - qualifications
+      - specializations
+      - state
+      - yearsExperience
+    MyExpertResponse:
+      type: object
+      properties:
+        status:
+          type: string
+          enum:
+          - DRAFT
+          - PENDING
+          - UNDER_REVIEW
+          - NEEDS_MORE_DOCUMENTS
+          - VERIFIED
+          - REJECTED
+          - SUSPENDED
+        statusNote:
+          type: string
+        profile:
+          $ref: "#/components/schemas/ExpertProfileResponse"
+        documents:
+          type: array
+          items:
+            $ref: "#/components/schemas/DocumentResponse"
+        missingForSubmission:
+          type: array
+          items:
+            type: string
+        editable:
+          type: boolean
+      required:
+      - documents
+      - editable
+      - missingForSubmission
+      - status
+    SpecializationResponse:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        code:
+          type: string
+        names:
+          type: object
+          additionalProperties:
+            type: string
+      required:
+      - code
+      - id
+      - names
+    CycleRequest:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        cropId:
+          type: string
+          format: uuid
+        variety:
+          type: string
+          maxLength: 120
+          minLength: 0
+        area:
+          type: number
+          exclusiveMinimum: 0
+        areaUnit:
+          type: string
+          enum:
+          - ACRE
+          - HECTARE
+          - GUNTHA
+          - BIGHA
+        sowingDate:
+          type: string
+          format: date
+        expectedHarvestDate:
+          type: string
+          format: date
+        seedSource:
+          type: string
+          maxLength: 120
+          minLength: 0
+        irrigationMethod:
+          type: string
+          enum:
+          - DRIP
+          - SPRINKLER
+          - FLOOD
+          - FURROW
+          - RAINFED
+          - OTHER
+        stage:
+          type: string
+          enum:
+          - LAND_PREPARATION
+          - SOWING
+          - GERMINATION
+          - VEGETATIVE
+          - FLOWERING
+          - FRUITING
+          - MATURITY
+          - HARVESTED
+        previousCrop:
+          type: string
+          maxLength: 120
+          minLength: 0
+      required:
+      - area
+      - areaUnit
+      - cropId
+      - sowingDate
+      - stage
+    CropResponse:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        code:
+          type: string
+        names:
+          type: object
+          additionalProperties:
+            type: string
+        category:
+          type: string
+      required:
+      - category
+      - code
+      - id
+      - names
+    CycleResponse:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        farmId:
+          type: string
+          format: uuid
+        crop:
+          $ref: "#/components/schemas/CropResponse"
+        variety:
+          type: string
+        area:
+          type: number
+        areaUnit:
+          type: string
+          enum:
+          - ACRE
+          - HECTARE
+          - GUNTHA
+          - BIGHA
+        sowingDate:
+          type: string
+          format: date
+        expectedHarvestDate:
+          type: string
+          format: date
+        seedSource:
+          type: string
+        irrigationMethod:
+          type: string
+          enum:
+          - DRIP
+          - SPRINKLER
+          - FLOOD
+          - FURROW
+          - RAINFED
+          - OTHER
+        stage:
+          type: string
+          enum:
+          - LAND_PREPARATION
+          - SOWING
+          - GERMINATION
+          - VEGETATIVE
+          - FLOWERING
+          - FRUITING
+          - MATURITY
+          - HARVESTED
+        previousCrop:
+          type: string
+        status:
+          type: string
+          enum:
+          - ACTIVE
+          - CLOSED
+        closedAt:
+          type: string
+          format: date-time
+        yieldQuantity:
+          type: number
+        yieldUnit:
+          type: string
+          enum:
+          - KG
+          - QUINTAL
+          - TONNE
+        costInr:
+          type: number
+        revenueInr:
+          type: number
+        createdAt:
+          type: string
+          format: date-time
+      required:
+      - area
+      - areaUnit
+      - createdAt
+      - crop
+      - farmId
+      - id
+      - sowingDate
+      - stage
+      - status
+    PresignRequest:
+      type: object
+      properties:
+        purpose:
+          type: string
+          enum:
+          - CROP_ACTIVITY_PHOTO
+          - SOIL_REPORT
+          - EXPERT_PHOTO
+          - EXPERT_DOCUMENT
+        contentType:
+          type: string
+          minLength: 1
+        sizeBytes:
+          type: integer
+          format: int64
+          exclusiveMinimum: 0
+      required:
+      - contentType
+      - purpose
+      - sizeBytes
+    PresignResponse:
+      type: object
+      properties:
+        uploadId:
+          type: string
+          format: uuid
+        uploadUrl:
+          type: string
+          format: uri
+        method:
+          type: string
+        headers:
+          type: object
+          additionalProperties:
+            type: string
+        expiresAt:
+          type: string
+          format: date-time
+      required:
+      - expiresAt
+      - headers
+      - method
+      - uploadId
+      - uploadUrl
+    ChooseRoleRequest:
+      type: object
+      properties:
+        role:
+          type: string
+          enum:
+          - FARMER
+          - EXPERT
+          - ADMIN
+      required:
+      - role
+    SoilReportRequest:
+      type: object
+      properties:
+        uploadId:
+          type: string
+          format: uuid
+        reportDate:
+          type: string
+          format: date
+        notes:
+          type: string
+          maxLength: 2000
+          minLength: 0
+      required:
+      - reportDate
+      - uploadId
+    SoilReportResponse:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        reportDate:
+          type: string
+          format: date
+        notes:
+          type: string
+        fileUrl:
+          type: string
+          format: uri
+      required:
+      - fileUrl
+      - id
+      - reportDate
+    AddDocumentRequest:
+      type: object
+      properties:
+        uploadId:
+          type: string
+          format: uuid
+        type:
+          type: string
+          enum:
+          - GOVERNMENT_ID
+          - EDUCATION
+          - PROFESSIONAL_CERTIFICATE
+          - ORGANIZATION_AFFILIATION
+      required:
+      - type
+      - uploadId
+    CloseCycleRequest:
+      type: object
+      properties:
+        yieldQuantity:
+          type: number
+          minimum: 0
+        yieldUnit:
+          type: string
+          enum:
+          - KG
+          - QUINTAL
+          - TONNE
+        costInr:
+          type: number
+          minimum: 0
+        revenueInr:
+          type: number
+          minimum: 0
+    ActivityRequest:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        type:
+          type: string
+          enum:
+          - IRRIGATION
+          - FERTILIZER
+          - CROP_PROTECTION
+          - OBSERVATION
+          - HARVEST
+        activityDate:
+          type: string
+          format: date
+        notes:
+          type: string
+          maxLength: 2000
+          minLength: 0
+        photoUploadId:
+          type: string
+          format: uuid
+      required:
+      - activityDate
+      - type
+    ActivityResponse:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        cycleId:
+          type: string
+          format: uuid
+        type:
+          type: string
+          enum:
+          - IRRIGATION
+          - FERTILIZER
+          - CROP_PROTECTION
+          - OBSERVATION
+          - HARVEST
+        activityDate:
+          type: string
+          format: date
+        notes:
+          type: string
+        photoUrl:
+          type: string
+          format: uri
+        createdAt:
+          type: string
+          format: date-time
+      required:
+      - activityDate
+      - createdAt
+      - cycleId
+      - id
+      - type
+    RecordConsentRequest:
+      type: object
+      properties:
+        type:
+          type: string
+          enum:
+          - LOCATION
+          - CAMERA
+          - NOTIFICATIONS
+          - DATA_SHARING_WITH_EXPERTS
+          - EXPERT_TYPE_SUGGESTION
+        granted:
+          type: boolean
+        policyVersion:
+          type: string
+          maxLength: 20
+          minLength: 0
+      required:
+      - granted
+      - policyVersion
+      - type
+    ConsentResponse:
+      type: object
+      properties:
+        type:
+          type: string
+          enum:
+          - LOCATION
+          - CAMERA
+          - NOTIFICATIONS
+          - DATA_SHARING_WITH_EXPERTS
+          - EXPERT_TYPE_SUGGESTION
+        granted:
+          type: boolean
+        policyVersion:
+          type: string
+        recordedAt:
+          type: string
+          format: date-time
+      required:
+      - granted
+      - policyVersion
+      - recordedAt
+      - type
+    RefreshRequest:
+      type: object
+      properties:
+        refreshToken:
+          type: string
+          maxLength: 200
+          minLength: 0
+      required:
+      - refreshToken
+    TokenResponse:
+      type: object
+      properties:
+        accessToken:
+          type: string
+        accessTokenExpiresIn:
+          type: integer
+          format: int64
+        refreshToken:
+          type: string
+        refreshTokenExpiresAt:
+          type: string
+          format: date-time
+        userId:
+          type: string
+          format: uuid
+        role:
+          type: string
+          enum:
+          - FARMER
+          - EXPERT
+          - ADMIN
+        language:
+          type: string
+      required:
+      - accessToken
+      - accessTokenExpiresIn
+      - language
+      - refreshToken
+      - refreshTokenExpiresAt
+      - userId
+    OtpVerifyRequest:
+      type: object
+      properties:
+        mobile:
+          type: string
+          maxLength: 20
+          minLength: 0
+        code:
+          type: string
+          minLength: 1
+          pattern: "\\d{6}"
+        deviceId:
+          type: string
+          maxLength: 100
+          minLength: 0
+        deviceName:
+          type: string
+          maxLength: 120
+          minLength: 0
+        language:
+          type: string
+          pattern: en|hi
+      required:
+      - code
+      - deviceId
+      - mobile
+    OtpRequest:
+      type: object
+      properties:
+        mobile:
+          type: string
+          maxLength: 20
+          minLength: 0
+        deviceId:
+          type: string
+          maxLength: 100
+          minLength: 0
+      required:
+      - deviceId
+      - mobile
+    OtpRequestResponse:
+      type: object
+      properties:
+        expiresInSeconds:
+          type: integer
+          format: int64
+        resendAfterSeconds:
+          type: integer
+          format: int64
+      required:
+      - expiresInSeconds
+      - resendAfterSeconds
+    LogoutRequest:
+      type: object
+      properties:
+        allDevices:
+          type: boolean
+    ReviewRequest:
+      type: object
+      properties:
+        action:
+          type: string
+          enum:
+          - START_REVIEW
+          - APPROVE
+          - REJECT
+          - REQUEST_DOCUMENTS
+          - SUSPEND
+          - REACTIVATE
+        reason:
+          type: string
+          maxLength: 2000
+          minLength: 0
+        checkedDocumentIds:
+          type: array
+          items:
+            type: string
+            format: uuid
+      required:
+      - action
+    AdminDocumentResponse:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        type:
+          type: string
+          enum:
+          - GOVERNMENT_ID
+          - EDUCATION
+          - PROFESSIONAL_CERTIFICATE
+          - ORGANIZATION_AFFILIATION
+        status:
+          type: string
+          enum:
+          - UPLOADED
+          - CHECKED
+        uploadedAt:
+          type: string
+          format: date-time
+        reviewedAt:
+          type: string
+          format: date-time
+      required:
+      - id
+      - status
+      - type
+      - uploadedAt
+    AdminExpertDetail:
+      type: object
+      properties:
+        profile:
+          $ref: "#/components/schemas/ExpertProfileResponse"
+        mobile:
+          type: string
+        status:
+          type: string
+          enum:
+          - DRAFT
+          - PENDING
+          - UNDER_REVIEW
+          - NEEDS_MORE_DOCUMENTS
+          - VERIFIED
+          - REJECTED
+          - SUSPENDED
+        statusNote:
+          type: string
+        submittedAt:
+          type: string
+          format: date-time
+        verifiedAt:
+          type: string
+          format: date-time
+        documents:
+          type: array
+          items:
+            $ref: "#/components/schemas/AdminDocumentResponse"
+        allowedActions:
+          type: array
+          items:
+            type: string
+            enum:
+            - START_REVIEW
+            - APPROVE
+            - REJECT
+            - REQUEST_DOCUMENTS
+            - SUSPEND
+            - REACTIVATE
+      required:
+      - allowedActions
+      - documents
+      - mobile
+      - profile
+      - status
+    DocumentLinkResponse:
+      type: object
+      properties:
+        url:
+          type: string
+          format: uri
+        expiresAt:
+          type: string
+          format: date-time
+      required:
+      - expiresAt
+      - url
+    AdminTotpRequest:
+      type: object
+      properties:
+        loginToken:
+          type: string
+          maxLength: 200
+          minLength: 0
+        code:
+          type: string
+          minLength: 1
+          pattern: "\\d{6}"
+        deviceId:
+          type: string
+          maxLength: 100
+          minLength: 0
+      required:
+      - code
+      - deviceId
+      - loginToken
+    AdminLoginRequest:
+      type: object
+      properties:
+        email:
+          type: string
+          format: email
+          maxLength: 254
+          minLength: 0
+        password:
+          type: string
+          maxLength: 200
+          minLength: 0
+        deviceId:
+          type: string
+          maxLength: 100
+          minLength: 0
+      required:
+      - email
+      - password
+    AdminLoginResponse:
+      type: object
+      properties:
+        loginToken:
+          type: string
+        expiresAt:
+          type: string
+          format: date-time
+        totpSetupRequired:
+          type: boolean
+        totpSecret:
+          type: string
+        otpauthUri:
+          type: string
+        tokens:
+          $ref: "#/components/schemas/TokenResponse"
+      required:
+      - totpSetupRequired
+    UpdateMeRequest:
+      type: object
+      properties:
+        language:
+          type: string
+          pattern: en|hi
+    PublicExpertResponse:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        name:
+          type: string
+        photoUrl:
+          type: string
+          format: uri
+        yearsExperience:
+          type: integer
+          format: int32
+        bio:
+          type: string
+        organization:
+          type: string
+        state:
+          type: string
+        district:
+          type: string
+        languages:
+          type: array
+          items:
+            type: string
+        specializations:
+          type: array
+          items:
+            $ref: "#/components/schemas/SpecializationResponse"
+        crops:
+          type: array
+          items:
+            $ref: "#/components/schemas/CropRef"
+        qualifications:
+          type: array
+          items:
+            $ref: "#/components/schemas/QualificationDto"
+        verifiedDocumentTypes:
+          type: array
+          items:
+            type: string
+            enum:
+            - GOVERNMENT_ID
+            - EDUCATION
+            - PROFESSIONAL_CERTIFICATE
+            - ORGANIZATION_AFFILIATION
+        verifiedSince:
+          type: string
+          format: date-time
+        averageRating:
+          type: number
+        consultationCount:
+          type: integer
+          format: int32
+      required:
+      - bio
+      - consultationCount
+      - crops
+      - district
+      - id
+      - languages
+      - name
+      - qualifications
+      - specializations
+      - state
+      - verifiedDocumentTypes
+      - verifiedSince
+      - yearsExperience
+    AdminExpertSummary:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        name:
+          type: string
+        state:
+          type: string
+        district:
+          type: string
+        status:
+          type: string
+          enum:
+          - DRAFT
+          - PENDING
+          - UNDER_REVIEW
+          - NEEDS_MORE_DOCUMENTS
+          - VERIFIED
+          - REJECTED
+          - SUSPENDED
+        submittedAt:
+          type: string
+          format: date-time
+        documentCount:
+          type: integer
+          format: int32
+      required:
+      - district
+      - documentCount
+      - id
+      - name
+      - state
+      - status
+    AuditLogEntryResponse:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        actorId:
+          type: string
+          format: uuid
+        actorRole:
+          type: string
+        action:
+          type: string
+        entityType:
+          type: string
+        entityId:
+          type: string
+        before:
+          type: object
+          additionalProperties: {}
+        after:
+          type: object
+          additionalProperties: {}
+        reason:
+          type: string
+        ip:
+          type: string
+        occurredAt:
+          type: string
+          format: date-time
+      required:
+      - action
+      - entityType
+      - id
+      - occurredAt
+    AuditLogPage:
+      type: object
+      properties:
+        items:
+          type: array
+          items:
+            $ref: "#/components/schemas/AuditLogEntryResponse"
+        nextCursor:
+          type: string
+      required:
+      - items
+  securitySchemes:
+    bearer:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT

@@ -1,0 +1,12 @@
+# Local development: docker compose sets SPRING_PROFILES_ACTIVE=local.
+# With ./gradlew bootRun use:  ./gradlew bootRun --args='--spring.profiles.active=local'
+agrixpert:
+  storage:
+    bucket: agrixpert-local
+    documents-bucket: agrixpert-local-docs
+    # How the API reaches the S3 stand-in (S3Mock on port 9090).
+    endpoint: ${S3_ENDPOINT:http://localhost:9090}
+    # How phones reach it, used in signed upload/download URLs. Set S3_PUBLIC_ENDPOINT to
+    # http://<your-PC-LAN-IP>:9090 when testing on a real phone.
+    public-endpoint: ${S3_PUBLIC_ENDPOINT:http://localhost:9090}
+    path-style: true

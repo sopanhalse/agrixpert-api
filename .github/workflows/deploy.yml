@@ -1,0 +1,52 @@
+name: Deploy
+
+# main → staging. Tag api-v* → prod (after approval on the "prod" environment).
+# This repo only builds and pushes the image; agrixpert-infra rolls it out (deploy-api.yml).
+on:
+  push:
+    branches: [main]
+    tags: ['api-v*']
+  workflow_dispatch:
+
+permissions:
+  id-token: write # OIDC to AWS
+  contents: read
+
+concurrency:
+  group: deploy-${{ startsWith(github.ref, 'refs/tags/') && 'prod' || 'staging' }}
+  cancel-in-progress: false
+
+jobs:
+  image:
+    runs-on: ubuntu-latest
+    environment: ${{ startsWith(github.ref, 'refs/tags/') && 'prod' || 'staging' }}
+    env:
+      ENV_NAME: ${{ startsWith(github.ref, 'refs/tags/') && 'prod' || 'staging' }}
+      IMAGE_TAG: ${{ github.sha }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: aws-actions/configure-aws-credentials@v4
+        with:
+          role-to-assume: ${{ vars.AWS_DEPLOY_ROLE_ARN }}
+          aws-region: ap-south-1
+      - uses: actions/setup-java@v4
+        with:
+          distribution: corretto
+          java-version: '21'
+      - uses: gradle/actions/setup-gradle@v4
+
+      - name: Build and push image (Jib, no Dockerfile)
+        run: |
+          REGISTRY="$(aws sts get-caller-identity --query Account --output text).dkr.ecr.ap-south-1.amazonaws.com"
+          aws ecr get-login-password | docker login --username AWS --password-stdin "$REGISTRY"
+          bash ./gradlew jib -Djib.to.image="$REGISTRY/agrixpert-api-${ENV_NAME}:${IMAGE_TAG}"
+
+      - name: Ask agrixpert-infra to roll out the image
+        env:
+          # Fine-grained token (or GitHub App token) with Actions: write on agrixpert-infra only.
+          GH_TOKEN: ${{ secrets.INFRA_DISPATCH_TOKEN }}
+        run: |
+          gh workflow run deploy-api.yml \
+            -R "${{ github.repository_owner }}/agrixpert-infra" \
+            -f environment="$ENV_NAME" -f imageTag="$IMAGE_TAG"
+          echo "Rollout requested; follow it in agrixpert-infra → Actions → Deploy API."

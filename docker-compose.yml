@@ -1,0 +1,64 @@
+# Local development.
+#   docker compose up -d                       # Postgres only (run the API with ./gradlew bootRun, needs JDK 21)
+#   docker compose --profile api up -d --build # Postgres + API in a container (no JDK needed)
+#   docker compose logs -f api                 # follow API logs; OTP codes appear as [DEV SMS]
+services:
+  postgres:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_DB: agrixpert
+      POSTGRES_USER: agrixpert
+      POSTGRES_PASSWORD: agrixpert
+    ports:
+      - "5432:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U agrixpert"]
+      interval: 5s
+      retries: 10
+
+  # S3 stand-in for uploads: agrixpert-local (photos) and agrixpert-local-docs (expert documents).
+  s3:
+    image: adobe/s3mock:5.2.3
+    environment:
+      COM_ADOBE_TESTING_S3MOCK_STORE_INITIAL_BUCKETS: agrixpert-local,agrixpert-local-docs
+      COM_ADOBE_TESTING_S3MOCK_STORE_ROOT: /s3mockroot
+      COM_ADOBE_TESTING_S3MOCK_STORE_RETAIN_FILES_ON_EXIT: "true"
+    ports:
+      - "9090:9090"
+    volumes:
+      - s3data:/s3mockroot
+
+  api:
+    profiles: [api]
+    build: .
+    depends_on:
+      postgres:
+        condition: service_healthy
+      s3:
+        condition: service_started
+    environment:
+      SPRING_PROFILES_ACTIVE: local
+      S3_ENDPOINT: http://s3:9090
+      # Address phones use for signed upload/download URLs; set to http://<PC-LAN-IP>:9090 for a phone.
+      S3_PUBLIC_ENDPOINT: ${S3_PUBLIC_ENDPOINT:-http://localhost:9090}
+      DB_URL: jdbc:postgresql://postgres:5432/agrixpert
+      DB_USERNAME: agrixpert
+      DB_PASSWORD: agrixpert
+      CORS_ALLOWED_ORIGINS: ${CORS_ALLOWED_ORIGINS:-http://localhost:3000,http://127.0.0.1:3000,http://localhost:8081}
+      # Optional: a number that always gets this code, handy on a real phone.
+      OTP_FIXED_CODE: ${OTP_FIXED_CODE:-}
+      OTP_FIXED_CODE_NUMBERS: ${OTP_FIXED_CODE_NUMBERS:-}
+      # Local admin for the admin portal (http://localhost:3000). Local only; never reuse elsewhere.
+      ADMIN_BOOTSTRAP_EMAIL: ${ADMIN_BOOTSTRAP_EMAIL:-admin@agrixpert.local}
+      ADMIN_BOOTSTRAP_PASSWORD: ${ADMIN_BOOTSTRAP_PASSWORD:-local-admin-password}
+      ADMIN_BOOTSTRAP_MOBILE: ${ADMIN_BOOTSTRAP_MOBILE:-9000000001}
+      # Local only: skip the authenticator code at admin sign-in. Set to true to test the real flow.
+      ADMIN_TOTP_REQUIRED: ${ADMIN_TOTP_REQUIRED:-false}
+    ports:
+      - "8080:8080"
+
+volumes:
+  pgdata:
+  s3data:

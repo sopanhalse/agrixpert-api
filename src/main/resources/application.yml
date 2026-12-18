@@ -1,0 +1,96 @@
+# Defaults are for local development (docker-compose at the repo root).
+# Staging and prod override these through environment variables set by the CDK stacks.
+spring:
+  application:
+    name: agrixpert-api
+  threads:
+    virtual:
+      enabled: true
+  datasource:
+    url: ${DB_URL:jdbc:postgresql://localhost:5432/agrixpert}
+    username: ${DB_USERNAME:agrixpert}
+    password: ${DB_PASSWORD:agrixpert}
+  jpa:
+    open-in-view: false
+    hibernate:
+      ddl-auto: validate
+    properties:
+      hibernate.jdbc.time_zone: UTC
+  flyway:
+    enabled: ${FLYWAY_ENABLED:true}
+  modulith:
+    events:
+      jdbc:
+        schema-initialization:
+          enabled: true
+  mvc:
+    problemdetails:
+      enabled: true
+
+server:
+  shutdown: graceful
+  forward-headers-strategy: framework
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info,modulith
+  endpoint:
+    health:
+      probes:
+        enabled: true
+
+springdoc:
+  api-docs:
+    path: /v3/api-docs
+  swagger-ui:
+    path: /swagger-ui
+
+agrixpert:
+  otp:
+    ttl: 5m
+    max-attempts: 5
+    resend-after: 30s
+    max-per-mobile-per-hour: 5
+    max-per-device-per-hour: 10
+    # HMAC key for hashing OTP codes. Must be overridden outside local dev.
+    hash-secret: ${OTP_HASH_SECRET:local-dev-only-otp-secret-change-me}
+    # Numbers that always receive this code and no SMS (Play Store review, staging testers).
+    fixed-code: ${OTP_FIXED_CODE:}
+    fixed-code-numbers: ${OTP_FIXED_CODE_NUMBERS:}
+  sms:
+    # log = print the OTP to the console (local only). Real providers are added with DLT registration.
+    provider: ${SMS_PROVIDER:log}
+  jwt:
+    issuer: agrixpert
+    access-token-ttl: 15m
+    refresh-token-ttl: 30d
+    # PEM-encoded RSA keys. Empty + allow-ephemeral-keys generates a throwaway pair at startup.
+    private-key: ${JWT_PRIVATE_KEY:}
+    public-key: ${JWT_PUBLIC_KEY:}
+    allow-ephemeral-keys: ${JWT_ALLOW_EPHEMERAL_KEYS:true}
+  cors:
+    allowed-origins: ${CORS_ALLOWED_ORIGINS:http://localhost:3000}
+  storage:
+    # In AWS: PROBLEM_MEDIA_BUCKET and AWS_REGION come from the ECS task; endpoints stay empty.
+    bucket: ${PROBLEM_MEDIA_BUCKET:agrixpert-local}
+    # Private, KMS-encrypted bucket for expert verification documents.
+    documents-bucket: ${EXPERT_DOCS_BUCKET:agrixpert-local-docs}
+    region: ${AWS_REGION:ap-south-1}
+    # Empty = real AWS S3. The "local" profile (application-local.yml) points at the S3 stand-in.
+    endpoint: ${S3_ENDPOINT:}
+    public-endpoint: ${S3_PUBLIC_ENDPOINT:}
+    path-style: ${S3_PATH_STYLE:false}
+  admin:
+    max-failed-attempts: 5
+    lockout: 15m
+    challenge-ttl: 5m
+    # Mandatory. Only the "local" profile may set ADMIN_TOTP_REQUIRED=false; the API refuses to
+    # start with it off anywhere else.
+    totp-required: ${ADMIN_TOTP_REQUIRED:true}
+    # First admin account, created at startup if missing (see AdminBootstrap). Leave empty normally.
+    bootstrap:
+      email: ${ADMIN_BOOTSTRAP_EMAIL:}
+      password: ${ADMIN_BOOTSTRAP_PASSWORD:}
+      mobile: ${ADMIN_BOOTSTRAP_MOBILE:}
