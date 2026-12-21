@@ -51,13 +51,26 @@ class AuthFlowTest {
 	}
 
 	Response login(String mobile, String deviceId) {
+		return login(mobile, deviceId, "hi");
+	}
+
+	Response login(String mobile, String deviceId, String language) {
 		Response request = api.post("/api/v1/auth/otp/request", """
 				{"mobile":"%s","deviceId":"%s"}""".formatted(mobile, deviceId));
 		assertThat(request.status()).as(request.toString()).isEqualTo(202);
 		String code = SENT.get("+91" + mobile);
 		return api.post("/api/v1/auth/otp/verify", """
-				{"mobile":"%s","code":"%s","deviceId":"%s","deviceName":"Test phone","language":"hi"}"""
-			.formatted(mobile, code, deviceId));
+				{"mobile":"%s","code":"%s","deviceId":"%s","deviceName":"Test phone","language":"%s"}"""
+			.formatted(mobile, code, deviceId, language));
+	}
+
+	@Test
+	void marathiIsAccepted_andUnknownLanguagesAreRejected() {
+		Response tokens = login(newMobile(), "device-1", "mr");
+		assertThat(tokens.status()).as(tokens.toString()).isEqualTo(200);
+		assertThat((String) tokens.json("$.language")).isEqualTo("mr");
+
+		assertThat(login(newMobile(), "device-1", "xx").status()).isEqualTo(400);
 	}
 
 	@Test

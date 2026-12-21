@@ -66,6 +66,7 @@ class FarmDataTest {
 		assertThat(cycle.status()).as(cycle.toString()).isEqualTo(201);
 		String cycleId = cycle.json("$.id");
 		assertThat((String) cycle.json("$.crop.names.hi")).isEqualTo("कपास");
+		assertThat((String) cycle.json("$.crop.names.mr")).isEqualTo("कापूस");
 
 		String uploadId = uploadPhoto(owner, JPEG);
 		Response activity = api.post("/api/v1/cycles/" + cycleId + "/activities", """

@@ -20,7 +20,7 @@ erDiagram
     users {
         varchar mobile UK "E.164"
         varchar role "FARMER|EXPERT|ADMIN, null until chosen"
-        varchar language "en|hi"
+        varchar language "en|hi|mr"
         varchar status "ACTIVE|SUSPENDED|DELETED"
         timestamptz deleted_at
     }
@@ -84,7 +84,7 @@ Built in `V2__farms_crops_media.sql`. Changes from the first draft, agreed durin
 - Farms point to `users` (`owner_user_id`) rather than `farmers`, so ownership checks need no join.
 - Files go through `media_objects` (presigned upload → attach). `soil_reports` and `crop_activities`
   reference a media row instead of storing an S3 key.
-- `crops.names` is jsonb (`{"en": "Cotton", "hi": "कपास"}`) so a new language needs no migration.
+- `crops.names` is jsonb (`{"en": "Cotton", "hi": "कपास", "mr": "कापूस"}`) so a new language needs no migration.
   The 27 seeded crops are placeholders pending agronomist review.
 - Archived farms are soft-deleted (`deleted_at`); their history stays in `farm_events`.
 
