@@ -70,23 +70,24 @@ class UserService implements UserAccounts, Consents {
 	}
 
 	@Transactional(readOnly = true)
-	MeResponse me(UUID userId) {
+	MeResponse me(UUID userId, Role activeRole) {
 		UserEntity user = load(userId);
+		Role role = activeRole != null ? activeRole : user.getRole();
 		FarmerProfileResponse farmer = farmers.findByUserId(userId).map(FarmerEntity::toResponse).orElse(null);
-		boolean complete = user.getRole() != null && (user.getRole() != Role.FARMER || farmer != null);
-		return new MeResponse(user.getId(), user.getMobile(), user.getRole(), user.getLanguage(), user.getStatus(),
+		boolean complete = role != null && (role != Role.FARMER || farmer != null);
+		return new MeResponse(user.getId(), user.getMobile(), role, user.getLanguage(), user.getStatus(),
 				farmer, complete);
 	}
 
 	@Transactional
-	MeResponse updateLanguage(UUID userId, String language) {
+	MeResponse updateLanguage(UUID userId, Role activeRole, String language) {
 		if (language != null) {
 			load(userId).setLanguage(language);
 		}
-		return me(userId);
+		return me(userId, activeRole);
 	}
 
-	/** One-time role choice. The client then calls /auth/refresh to get a token carrying the role. */
+	/** One-time role choice, for app versions that do not send the role at sign-in. The client then calls /auth/refresh to get a token carrying the role. */
 	@Transactional
 	MeResponse chooseRole(UUID userId, Role role) {
 		if (role == Role.ADMIN) {
@@ -95,26 +96,28 @@ class UserService implements UserAccounts, Consents {
 		UserEntity user = load(userId);
 		if (user.getRole() != null) {
 			if (user.getRole() == role) {
-				return me(userId);
+				return me(userId, role);
 			}
 			throw ApiException.conflict("ROLE_ALREADY_SET", "The role of an account cannot be changed");
 		}
 		user.assignRole(role);
 		auditLog.record(AuditEntry.of(userId, null, "user.role.assigned", "user", userId)
 			.withChange(Map.of(), Map.of("role", role.name())));
-		return me(userId);
+		return me(userId, role);
 	}
 
+	/** Saving the profile for the first time registers the user as a farmer. */
 	@Transactional
 	MeResponse saveFarmerProfile(UUID userId, FarmerProfileRequest request) {
-		UserEntity user = load(userId);
-		if (user.getRole() != Role.FARMER) {
-			throw ApiException.forbidden("ROLE_MISMATCH", "Only farmer accounts have a farmer profile");
-		}
-		FarmerEntity farmer = farmers.findByUserId(userId).orElseGet(() -> new FarmerEntity(userId));
+		load(userId);
+		Optional<FarmerEntity> existing = farmers.findByUserId(userId);
+		FarmerEntity farmer = existing.orElseGet(() -> new FarmerEntity(userId));
 		farmer.update(request);
 		farmers.save(farmer);
-		return me(userId);
+		if (existing.isEmpty()) {
+			auditLog.record(AuditEntry.of(userId, Role.FARMER.name(), "farmer.registered", "user", userId));
+		}
+		return me(userId, Role.FARMER);
 	}
 
 	@Transactional

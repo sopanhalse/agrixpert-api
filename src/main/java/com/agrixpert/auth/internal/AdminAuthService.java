@@ -85,7 +85,7 @@ class AdminAuthService {
 			auditLog.record(AuditEntry.of(user.id(), Role.ADMIN.name(), "admin.login", "user", user.id())
 				.withReason("Authenticator check switched off (local development)"));
 			String device = request.deviceId() == null || request.deviceId().isBlank() ? "admin-web" : request.deviceId();
-			return new AdminLoginResponse(null, null, false, null, null, sessions.start(user, device, "Admin portal"));
+			return new AdminLoginResponse(null, null, false, null, null, sessions.start(user, device, "Admin portal", null));
 		}
 
 		String loginToken = Hashing.randomToken();
@@ -144,7 +144,7 @@ class AdminAuthService {
 			auditLog.record(AuditEntry.of(user.id(), Role.ADMIN.name(), "admin.totp.enrolled", "user", user.id()));
 		}
 		auditLog.record(AuditEntry.of(user.id(), Role.ADMIN.name(), "admin.login", "user", user.id()));
-		return sessions.start(user, request.deviceId(), "Admin portal");
+		return sessions.start(user, request.deviceId(), "Admin portal", null);
 	}
 
 	/**

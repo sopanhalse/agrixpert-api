@@ -81,10 +81,11 @@ class ExpertDirectoryController {
 	@GetMapping("/experts")
 	@PreAuthorize("hasAnyRole('FARMER', 'EXPERT', 'ADMIN')")
 	@Operation(summary = "Verified experts, optionally filtered. Ranking and paging arrive in M3.")
-	List<PublicExpertResponse> list(@RequestParam(required = false) UUID specializationId,
+	List<PublicExpertResponse> list(@AuthenticationPrincipal Jwt jwt,
+			@RequestParam(required = false) UUID specializationId,
 			@RequestParam(required = false) UUID cropId,
 			@RequestParam(required = false) @Pattern(regexp = "[a-z]{2}") String language) {
-		return service.directory(specializationId, cropId, language);
+		return service.directory(CurrentUser.from(jwt).userId(), specializationId, cropId, language);
 	}
 
 	@GetMapping("/experts/{expertId}")
