@@ -19,7 +19,7 @@ erDiagram
 
     users {
         varchar mobile UK "E.164"
-        varchar role "FARMER|EXPERT|ADMIN, null until chosen"
+        varchar role "ADMIN, or the choice made in an older app version; else null"
         varchar language "en|hi|mr"
         varchar status "ACTIVE|SUSPENDED|DELETED"
         timestamptz deleted_at
@@ -46,6 +46,7 @@ erDiagram
     user_sessions {
         uuid user_id FK
         varchar device_id
+        varchar role "FARMER|EXPERT acted in; null = users.role"
         varchar refresh_hash UK "SHA-256"
         varchar previous_refresh_hash "reuse detection"
         timestamptz expires_at

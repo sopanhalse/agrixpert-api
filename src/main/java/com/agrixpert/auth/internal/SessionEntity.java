@@ -1,8 +1,11 @@
 package com.agrixpert.auth.internal;
 
 import com.agrixpert.shared.persistence.BaseEntity;
+import com.agrixpert.users.Role;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
+import jakarta.persistence.EnumType;
+import jakarta.persistence.Enumerated;
 import jakarta.persistence.Table;
 import java.time.Instant;
 import java.util.UUID;
@@ -20,6 +23,10 @@ class SessionEntity extends BaseEntity {
 
 	@Column(name = "device_name")
 	private String deviceName;
+
+	/** FARMER or EXPERT, chosen at sign-in; null when the account's own role applies. */
+	@Enumerated(EnumType.STRING)
+	private Role role;
 
 	@Column(name = "refresh_hash", nullable = false, unique = true)
 	private String refreshHash;
@@ -39,16 +46,22 @@ class SessionEntity extends BaseEntity {
 	protected SessionEntity() {
 	}
 
-	SessionEntity(UUID userId, String deviceId, String deviceName, String refreshHash, Instant expiresAt) {
+	SessionEntity(UUID userId, String deviceId, String deviceName, Role role, String refreshHash,
+			Instant expiresAt) {
 		this.userId = userId;
 		this.deviceId = deviceId;
 		this.deviceName = deviceName;
+		this.role = role;
 		this.refreshHash = refreshHash;
 		this.expiresAt = expiresAt;
 	}
 
 	UUID getUserId() {
 		return userId;
+	}
+
+	Role getRole() {
+		return role;
 	}
 
 	Instant getExpiresAt() {

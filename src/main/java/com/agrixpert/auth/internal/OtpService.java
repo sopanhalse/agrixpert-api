@@ -4,6 +4,7 @@ import com.agrixpert.shared.web.ApiException;
 import com.agrixpert.shared.web.ClientIp;
 import com.agrixpert.shared.web.Languages;
 import com.agrixpert.shared.web.PhoneNumbers;
+import com.agrixpert.users.Role;
 import com.agrixpert.users.UserAccount;
 import com.agrixpert.users.UserAccounts;
 import java.time.Clock;
@@ -67,6 +68,9 @@ class OtpService {
 	/** Failed attempts must be committed, so ApiException does not roll back. */
 	@Transactional(noRollbackFor = ApiException.class)
 	TokenResponse verify(OtpVerifyRequest request) {
+		if (request.role() == Role.ADMIN) {
+			throw adminNotAllowed();
+		}
 		String mobile = PhoneNumbers.normalizeIndianMobile(request.mobile());
 		Instant now = Instant.now(clock);
 
@@ -90,11 +94,19 @@ class OtpService {
 		if (!user.isActive()) {
 			throw ApiException.forbidden("ACCOUNT_SUSPENDED", "This account is not active");
 		}
-		return sessions.start(user, request.deviceId(), request.deviceName());
+		// Admins sign in with a password and authenticator code only, never with just an SMS code.
+		if (user.role() == Role.ADMIN) {
+			throw adminNotAllowed();
+		}
+		return sessions.start(user, request.deviceId(), request.deviceName(), request.role());
 	}
 
 	private String hash(OtpChallengeEntity challenge, String code) {
 		return Hashing.hmacSha256Hex(props.hashSecret(), challenge.getId() + ":" + code);
+	}
+
+	private static ApiException adminNotAllowed() {
+		return ApiException.forbidden("ROLE_NOT_ALLOWED", "Admins sign in on the admin portal");
 	}
 
 	private static ApiException tooMany(String code, String message, long retryAfterSeconds) {

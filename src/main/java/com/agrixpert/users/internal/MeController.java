@@ -1,6 +1,7 @@
 package com.agrixpert.users.internal;
 
 import com.agrixpert.shared.security.CurrentUser;
+import com.agrixpert.users.Role;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
@@ -31,16 +32,17 @@ class MeController {
 
 	@GetMapping("/me")
 	MeResponse me(@AuthenticationPrincipal Jwt jwt) {
-		return service.me(CurrentUser.from(jwt).userId());
+		return service.me(CurrentUser.from(jwt).userId(), activeRole(jwt));
 	}
 
 	@PatchMapping("/me")
 	MeResponse update(@AuthenticationPrincipal Jwt jwt, @Valid @RequestBody UpdateMeRequest request) {
-		return service.updateLanguage(CurrentUser.from(jwt).userId(), request.language());
+		return service.updateLanguage(CurrentUser.from(jwt).userId(), activeRole(jwt), request.language());
 	}
 
 	@PostMapping("/me/role")
-	@Operation(summary = "Choose FARMER or EXPERT once. Call /auth/refresh afterwards for a token with the role.")
+	@Operation(summary = "For older app versions: choose FARMER or EXPERT once, then call /auth/refresh for a token with the "
+			+ "role. Newer versions send the role to /auth/otp/verify instead.")
 	MeResponse chooseRole(@AuthenticationPrincipal Jwt jwt, @Valid @RequestBody ChooseRoleRequest request) {
 		return service.chooseRole(CurrentUser.from(jwt).userId(), request.role());
 	}
@@ -49,6 +51,11 @@ class MeController {
 	@PreAuthorize("hasRole('FARMER')")
 	MeResponse farmerProfile(@AuthenticationPrincipal Jwt jwt, @Valid @RequestBody FarmerProfileRequest request) {
 		return service.saveFarmerProfile(CurrentUser.from(jwt).userId(), request);
+	}
+
+	/** The role this session acts in, or null if none has been chosen. */
+	private static Role activeRole(Jwt jwt) {
+		return CurrentUser.from(jwt).role().map(Role::valueOf).orElse(null);
 	}
 
 	@GetMapping("/consents")

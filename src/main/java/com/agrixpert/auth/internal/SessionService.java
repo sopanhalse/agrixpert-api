@@ -5,6 +5,7 @@ import com.agrixpert.audit.AuditLog;
 import com.agrixpert.shared.security.CurrentUser;
 import com.agrixpert.shared.security.JwtProperties;
 import com.agrixpert.shared.web.ApiException;
+import com.agrixpert.users.Role;
 import com.agrixpert.users.UserAccount;
 import com.agrixpert.users.UserAccounts;
 import java.time.Clock;
@@ -47,12 +48,13 @@ class SessionService {
 		this.clock = clock;
 	}
 
+	/** @param role the role to act in for this session, or null to use the account's own role */
 	@Transactional
-	TokenResponse start(UserAccount user, String deviceId, String deviceName) {
+	TokenResponse start(UserAccount user, String deviceId, String deviceName, Role role) {
 		Instant now = Instant.now(clock);
 		sessions.findByUserIdAndDeviceIdAndRevokedAtIsNull(user.id(), deviceId).forEach(s -> s.revoke(now));
 		String refreshToken = Hashing.randomToken();
-		SessionEntity session = sessions.save(new SessionEntity(user.id(), deviceId, deviceName,
+		SessionEntity session = sessions.save(new SessionEntity(user.id(), deviceId, deviceName, role,
 				Hashing.sha256Hex(refreshToken), now.plus(jwtProps.refreshTokenTtl())));
 		return tokens(user, session, refreshToken, now);
 	}
@@ -118,14 +120,15 @@ class SessionService {
 			.id(UUID.randomUUID().toString())
 			.claim(CurrentUser.SESSION_CLAIM, session.getId().toString())
 			.claim("lang", user.language());
-		if (user.role() != null) {
-			claims.claim(CurrentUser.ROLE_CLAIM, user.role().name());
+		Role role = session.getRole() != null ? session.getRole() : user.role();
+		if (role != null) {
+			claims.claim(CurrentUser.ROLE_CLAIM, role.name());
 		}
 		String accessToken = jwtEncoder
 			.encode(JwtEncoderParameters.from(JwsHeader.with(SignatureAlgorithm.RS256).build(), claims.build()))
 			.getTokenValue();
 		return new TokenResponse(accessToken, jwtProps.accessTokenTtl().toSeconds(), refreshToken,
-				session.getExpiresAt(), user.id(), user.role(), user.language());
+				session.getExpiresAt(), user.id(), role, user.language());
 	}
 
 	private static ApiException invalid() {
