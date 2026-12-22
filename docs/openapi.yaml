@@ -171,8 +171,9 @@ paths:
     post:
       tags:
       - Me
-      summary: Choose FARMER or EXPERT once. Call /auth/refresh afterwards for a token
-        with the role.
+      summary: "For older app versions: choose FARMER or EXPERT once, then call /auth/refresh\
+        \ for a token with the role. Newer versions send the role to /auth/otp/verify\
+        \ instead."
       operationId: chooseRole
       requestBody:
         content:
@@ -1816,7 +1817,13 @@ components:
           minLength: 0
         language:
           type: string
-          pattern: en|hi
+          pattern: en|hi|mr
+        role:
+          type: string
+          enum:
+          - FARMER
+          - EXPERT
+          - ADMIN
       required:
       - code
       - deviceId
@@ -2023,7 +2030,7 @@ components:
       properties:
         language:
           type: string
-          pattern: en|hi
+          pattern: en|hi|mr
     PublicExpertResponse:
       type: object
       properties:

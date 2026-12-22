@@ -89,6 +89,8 @@ class ExpertVerificationTest {
 
 		// Verified: discoverable, with a badge listing what was checked and no contact details.
 		assertThat(directoryIds(farmer)).contains(expertId);
+		// Nobody can pick themselves, whichever role they are signed in with.
+		assertThat(directoryIds(expert)).doesNotContain(expertId);
 		Response profile = api.get("/api/v1/experts/" + expertId, farmer.token());
 		assertThat(profile.status()).isEqualTo(200);
 		assertThat((List<String>) profile.json("$.verifiedDocumentTypes")).containsExactly("GOVERNMENT_ID");
@@ -143,7 +145,8 @@ class ExpertVerificationTest {
 			.param("id", expertId)
 			.query(String.class)
 			.list();
-		assertThat(actions).containsExactly("expert.verification.submitted", "expert.verification.start_review",
+		assertThat(actions).containsExactly("expert.registered", "expert.verification.submitted",
+				"expert.verification.start_review",
 				"expert.verification.request_documents", "expert.verification.submitted",
 				"expert.verification.approve", "expert.verification.suspend", "expert.verification.reactivate");
 	}
@@ -200,7 +203,8 @@ class ExpertVerificationTest {
 		Response second = api.get("/api/v1/admin/audit-logs?actorId=" + expert.id() + "&limit=2&cursor=" + cursor,
 				admin.token());
 		assertThat(second.status()).as(second.toString()).isEqualTo(200);
-		assertThat((List<String>) second.json("$.items[*].action")).containsExactly("expert.document.added");
+		assertThat((List<String>) second.json("$.items[*].action")).containsExactly("expert.document.added",
+				"expert.registered");
 		assertThat((Object) second.json("$.nextCursor")).isNull();
 		assertThat(expertId).isNotNull();
 	}

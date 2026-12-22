@@ -17,7 +17,10 @@ import jakarta.validation.constraints.Size;
 import java.time.Instant;
 import java.util.UUID;
 
-/** {@code role} is null until chosen; {@code farmerProfile} is null until saved. */
+/**
+ * {@code role} is the role this sign-in acts in, null until chosen. {@code farmerProfile} is null until
+ * the user registers as a farmer, whatever role they are acting in.
+ */
 record MeResponse(@Schema(requiredMode = REQUIRED) UUID id, @Schema(requiredMode = REQUIRED) String mobile,
 		Role role, @Schema(requiredMode = REQUIRED) String language,
 		@Schema(requiredMode = REQUIRED) UserStatus status, FarmerProfileResponse farmerProfile,

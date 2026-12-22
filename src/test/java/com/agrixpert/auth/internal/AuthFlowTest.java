@@ -51,13 +51,135 @@ class AuthFlowTest {
 	}
 
 	Response login(String mobile, String deviceId) {
+		return login(mobile, deviceId, "hi");
+	}
+
+	Response login(String mobile, String deviceId, String language) {
+		return verify(mobile, deviceId, "\"language\":\"" + language + "\"");
+	}
+
+	Response loginAs(String role, String mobile, String deviceId) {
+		// Skips the 30-second resend wait when a test signs in twice.
+		jdbc.sql("delete from otp_challenges where mobile = :m").param("m", "+91" + mobile).update();
+		return verify(mobile, deviceId, "\"role\":\"" + role + "\"");
+	}
+
+	private Response verify(String mobile, String deviceId, String extraField) {
 		Response request = api.post("/api/v1/auth/otp/request", """
 				{"mobile":"%s","deviceId":"%s"}""".formatted(mobile, deviceId));
 		assertThat(request.status()).as(request.toString()).isEqualTo(202);
 		String code = SENT.get("+91" + mobile);
 		return api.post("/api/v1/auth/otp/verify", """
-				{"mobile":"%s","code":"%s","deviceId":"%s","deviceName":"Test phone","language":"hi"}"""
-			.formatted(mobile, code, deviceId));
+				{"mobile":"%s","code":"%s","deviceId":"%s","deviceName":"Test phone",%s}"""
+			.formatted(mobile, code, deviceId, extraField));
+	}
+
+	static final String FARMER_PROFILE = """
+			{"name":"Ramesh Patil","state":"Maharashtra","district":"Pune","taluka":"Haveli","village":"Wagholi"}""";
+
+	@Test
+	void oneNumberCanBeFarmerAndExpert_eachSignInActsInOneRole() {
+		String mobile = newMobile();
+		Response farmer = loginAs("FARMER", mobile, "phone");
+		assertThat(farmer.status()).as(farmer.toString()).isEqualTo(200);
+		assertThat((String) farmer.json("$.role")).isEqualTo("FARMER");
+		String farmerAccess = farmer.json("$.accessToken");
+		assertThat((Boolean) api.get("/api/v1/me", farmerAccess).json("$.registrationComplete")).isFalse();
+		Response saved = api.put("/api/v1/me/farmer-profile", FARMER_PROFILE, farmerAccess);
+		assertThat(saved.status()).as(saved.toString()).isEqualTo(200);
+		assertThat((Boolean) saved.json("$.registrationComplete")).isTrue();
+
+		Response expert = loginAs("EXPERT", mobile, "tablet");
+		assertThat((String) expert.json("$.userId")).isEqualTo(farmer.json("$.userId"));
+		assertThat((String) expert.json("$.role")).isEqualTo("EXPERT");
+		String expertAccess = expert.json("$.accessToken");
+		assertThat((String) api.get("/api/v1/me", expertAccess).json("$.role")).isEqualTo("EXPERT");
+		assertThat((Object) api.get("/api/v1/experts/me", expertAccess).json("$.profile")).isNull();
+
+		// Each token opens only its own role's endpoints.
+		assertThat(api.put("/api/v1/me/farmer-profile", FARMER_PROFILE, expertAccess).status()).isEqualTo(403);
+		assertThat(api.get("/api/v1/farms", expertAccess).status()).isEqualTo(403);
+		assertThat(api.get("/api/v1/experts/me", farmerAccess).status()).isEqualTo(403);
+
+		// Refreshing keeps the role of each session.
+		assertThat((String) refresh(farmer).json("$.role")).isEqualTo("FARMER");
+		assertThat((String) refresh(expert).json("$.role")).isEqualTo("EXPERT");
+	}
+
+	@Test
+	void choosingTheWrongRoleAtSignInSavesNothing() {
+		String mobile = newMobile();
+		UUID userId = UUID.fromString(loginAs("EXPERT", mobile, "phone").json("$.userId"));
+		assertThat(jdbc.sql("select (select count(*) from experts where user_id = :u)"
+				+ " + (select count(*) from users where id = :u and role is not null)")
+			.param("u", userId)
+			.query(Long.class)
+			.single()).isZero();
+
+		Response farmer = loginAs("FARMER", mobile, "phone");
+		assertThat(api.put("/api/v1/me/farmer-profile", FARMER_PROFILE, farmer.json("$.accessToken")).status())
+			.isEqualTo(200);
+	}
+
+	@Test
+	void accountFromAnOlderAppKeepsItsRoleAndCanAddTheOther() {
+		String mobile = newMobile();
+		Response old = login(mobile, "phone");
+		api.post("/api/v1/me/role", """
+				{"role":"FARMER"}""", old.json("$.accessToken"));
+		assertThat((String) refresh(old).json("$.role")).isEqualTo("FARMER");
+
+		assertThat((String) loginAs("EXPERT", mobile, "tablet").json("$.role")).isEqualTo("EXPERT");
+		assertThat((String) refresh(old).json("$.role")).isEqualTo("FARMER");
+	}
+
+	@Test
+	void suspendedExpertCanStillUseTheirFarmerAccount() {
+		String mobile = newMobile();
+		UUID userId = UUID.fromString(loginAs("EXPERT", mobile, "phone").json("$.userId"));
+		jdbc.sql("""
+				insert into experts (id, user_id, name, years_experience, bio, state, district, languages,
+				                     verification_status, created_at, updated_at)
+				values (gen_random_uuid(), :u, 'A', 5, 'B', 'C', 'D', array['en'], 'SUSPENDED', now(), now())""")
+			.param("u", userId)
+			.update();
+
+		Response farmer = loginAs("FARMER", mobile, "phone");
+		assertThat(farmer.status()).as(farmer.toString()).isEqualTo(200);
+		String access = farmer.json("$.accessToken");
+		assertThat(api.put("/api/v1/me/farmer-profile", FARMER_PROFILE, access).status()).isEqualTo(200);
+		assertThat(api.get("/api/v1/farms", access).status()).isEqualTo(200);
+	}
+
+	@Test
+	void adminsCannotSignInWithAnSmsCode() {
+		assertThat(loginAs("ADMIN", newMobile(), "phone").status()).isEqualTo(403);
+
+		String mobile = newMobile();
+		UUID userId = UUID.fromString(login(mobile, "phone").json("$.userId"));
+		jdbc.sql("update users set role = 'ADMIN' where id = :u").param("u", userId).update();
+		for (String role : new String[] { "FARMER", "EXPERT" }) {
+			Response r = loginAs(role, mobile, "tablet");
+			assertThat(r.status()).as(r.toString()).isEqualTo(403);
+			assertThat((String) r.json("$.code")).isEqualTo("ROLE_NOT_ALLOWED");
+		}
+		jdbc.sql("delete from otp_challenges where mobile = :m").param("m", "+91" + mobile).update();
+		assertThat(login(mobile, "tablet").status()).isEqualTo(403);
+	}
+
+	private Response refresh(Response tokens) {
+		// Within the grace window the same refresh token can be used again.
+		return api.post("/api/v1/auth/refresh", """
+				{"refreshToken":"%s"}""".formatted((String) tokens.json("$.refreshToken")));
+	}
+
+	@Test
+	void marathiIsAccepted_andUnknownLanguagesAreRejected() {
+		Response tokens = login(newMobile(), "device-1", "mr");
+		assertThat(tokens.status()).as(tokens.toString()).isEqualTo(200);
+		assertThat((String) tokens.json("$.language")).isEqualTo("mr");
+
+		assertThat(login(newMobile(), "device-1", "xx").status()).isEqualTo(400);
 	}
 
 	@Test
@@ -94,7 +216,7 @@ class AuthFlowTest {
 		assertThat((Boolean) saved.json("$.registrationComplete")).isTrue();
 		assertThat((String) saved.json("$.farmerProfile.village")).isEqualTo("Wagholi");
 
-		// Role is fixed per account.
+		// Older app versions choose once; the other role is added by signing in with it.
 		assertThat(api.post("/api/v1/me/role", """
 				{"role":"EXPERT"}""", farmerAccess).status()).isEqualTo(409);
 

@@ -18,12 +18,17 @@ record OtpRequestResponse(@Schema(requiredMode = REQUIRED) long expiresInSeconds
 		@Schema(requiredMode = REQUIRED) long resendAfterSeconds) {
 }
 
+/**
+ * {@code role} is the role to act in for this sign-in, FARMER or EXPERT. One number can use both.
+ * Older app versions leave it out and choose with POST /me/role.
+ */
 record OtpVerifyRequest(
 		@NotBlank @Size(max = 20) String mobile,
 		@NotBlank @Pattern(regexp = "\\d{6}") String code,
 		@NotBlank @Size(max = 100) String deviceId,
 		@Size(max = 120) String deviceName,
-		@Pattern(regexp = Languages.PATTERN) String language) {
+		@Pattern(regexp = Languages.PATTERN) String language,
+		Role role) {
 }
 
 record RefreshRequest(@NotBlank @Size(max = 200) String refreshToken) {
@@ -32,7 +37,7 @@ record RefreshRequest(@NotBlank @Size(max = 200) String refreshToken) {
 record LogoutRequest(boolean allDevices) {
 }
 
-/** {@code role} is null until the user chooses one. */
+/** {@code role} is the role this session acts in; null until one is chosen. */
 record TokenResponse(@Schema(requiredMode = REQUIRED) String accessToken,
 		@Schema(requiredMode = REQUIRED) long accessTokenExpiresIn,
 		@Schema(requiredMode = REQUIRED) String refreshToken,

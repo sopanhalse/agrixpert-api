@@ -14,6 +14,7 @@ import java.time.Instant;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
 import org.springframework.http.HttpStatus;
@@ -71,9 +72,11 @@ class ExpertService implements ExpertDirectory {
 				expert.getStatus().editableByExpert());
 	}
 
+	/** Saving the profile for the first time registers the user as an expert. */
 	@Transactional
 	MyExpertResponse saveProfile(UUID userId, ExpertProfileRequest request) {
-		ExpertEntity expert = experts.findWithLockByUserId(userId).orElseGet(() -> new ExpertEntity(userId));
+		Optional<ExpertEntity> existing = experts.findWithLockByUserId(userId);
+		ExpertEntity expert = existing.orElseGet(() -> new ExpertEntity(userId));
 		requireEditable(expert);
 		if (specializations.findAll(request.specializationIds()).size() != request.specializationIds().size()) {
 			throw ApiException.badRequest("SPECIALIZATION_NOT_FOUND", "Unknown specialization");
@@ -87,6 +90,9 @@ class ExpertService implements ExpertDirectory {
 			expert.setPhotoMediaId(media.attach(request.photoUploadId(), userId, MediaPurpose.EXPERT_PHOTO).id());
 		}
 		experts.saveAndFlush(expert);
+		if (existing.isEmpty()) {
+			auditLog.record(AuditEntry.of(userId, Role.EXPERT.name(), "expert.registered", "expert", expert.getId()));
+		}
 		return me(userId);
 	}
 
@@ -134,10 +140,13 @@ class ExpertService implements ExpertDirectory {
 
 	// ---- Directory of verified experts --------------------------------------------------
 
+	/** Leaves out the caller's own expert profile: nobody can consult themselves (spec section 2). */
 	@Transactional(readOnly = true)
-	List<PublicExpertResponse> directory(UUID specializationId, UUID cropId, String language) {
-		StringBuilder sql = new StringBuilder("select e.id from experts e where e.verification_status = 'VERIFIED'");
+	List<PublicExpertResponse> directory(UUID callerId, UUID specializationId, UUID cropId, String language) {
+		StringBuilder sql = new StringBuilder("select e.id from experts e where e.verification_status = 'VERIFIED'"
+				+ " and e.user_id <> :caller");
 		Map<String, Object> params = new java.util.HashMap<>();
+		params.put("caller", callerId);
 		if (specializationId != null) {
 			sql.append(" and exists (select 1 from expert_specializations s where s.expert_id = e.id"
 					+ " and s.specialization_id = :spec)");
