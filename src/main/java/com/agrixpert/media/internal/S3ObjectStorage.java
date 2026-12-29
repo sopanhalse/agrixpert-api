@@ -29,10 +29,7 @@ class S3ObjectStorage implements ObjectStorage {
 		this.props = props;
 		Region region = Region.of(props.region());
 		S3Configuration s3Config = S3Configuration.builder().pathStyleAccessEnabled(props.pathStyle()).build();
-		// Local S3 stand-in accepts any credentials; in AWS the task role is used.
-		AwsCredentialsProvider credentials = props.hasEndpoint()
-				? StaticCredentialsProvider.create(AwsBasicCredentials.create("local", "local"))
-				: DefaultCredentialsProvider.builder().build();
+		AwsCredentialsProvider credentials = credentials(props);
 
 		var clientBuilder = S3Client.builder().region(region).credentialsProvider(credentials)
 			.serviceConfiguration(s3Config);
@@ -44,6 +41,17 @@ class S3ObjectStorage implements ObjectStorage {
 		}
 		this.client = clientBuilder.build();
 		this.presigner = presignerBuilder.build();
+	}
+
+	/** Explicit keys (Google Cloud Storage), else dummy keys for the local stand-in, else the AWS task role. */
+	private static AwsCredentialsProvider credentials(StorageProperties props) {
+		if (props.hasStaticKeys()) {
+			return StaticCredentialsProvider.create(AwsBasicCredentials.create(props.accessKey(), props.secretKey()));
+		}
+		if (props.hasEndpoint()) {
+			return StaticCredentialsProvider.create(AwsBasicCredentials.create("local", "local"));
+		}
+		return DefaultCredentialsProvider.builder().build();
 	}
 
 	@Override
