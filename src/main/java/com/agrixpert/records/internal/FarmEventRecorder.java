@@ -7,6 +7,7 @@ import com.agrixpert.farms.FarmEvents.FarmArchived;
 import com.agrixpert.farms.FarmEvents.FarmCreated;
 import com.agrixpert.farms.FarmEvents.FarmUpdated;
 import com.agrixpert.farms.FarmEvents.SoilReportAdded;
+import com.agrixpert.problems.ProblemEvents.ProblemReported;
 import java.sql.Timestamp;
 import java.time.Clock;
 import java.time.Instant;
@@ -72,6 +73,12 @@ class FarmEventRecorder {
 		payload.put("activityDate", e.activityDate().toString());
 		payload.put("hasPhoto", e.hasPhoto());
 		record(e.farmId(), "ACTIVITY_LOGGED", "crop_activity", e.activityId(), e.actorId(), payload);
+	}
+
+	@EventListener
+	void on(ProblemReported e) {
+		record(e.farmId(), "PROBLEM_REPORTED", "problem", e.problemId(), e.actorId(), Map.of("cycleId",
+				e.cycleId().toString(), "category", e.categoryCode(), "photoCount", e.photoCount()));
 	}
 
 	/** Runs in the publisher's transaction (synchronous listener), so it commits or rolls back with it. */

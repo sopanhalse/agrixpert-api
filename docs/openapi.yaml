@@ -167,6 +167,48 @@ paths:
             '*/*':
               schema:
                 $ref: "#/components/schemas/PresignResponse"
+  /api/v1/problems:
+    get:
+      tags:
+      - Problems
+      summary: "The caller's reported problems, newest first; optionally of one crop\
+        \ cycle"
+      operationId: listProblems
+      parameters:
+      - name: cycleId
+        in: query
+        required: false
+        schema:
+          type: string
+          format: uuid
+      responses:
+        "200":
+          description: OK
+          content:
+            '*/*':
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/ProblemSummaryResponse"
+    post:
+      tags:
+      - Problems
+      summary: "Report a crop problem with 1 to 5 photos. 201 when created, 200 when\
+        \ this client id already exists."
+      operationId: report
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ProblemRequest"
+        required: true
+      responses:
+        "200":
+          description: OK
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/ProblemResponse"
   /api/v1/me/role:
     post:
       tags:
@@ -658,6 +700,62 @@ paths:
                 type: array
                 items:
                   $ref: "#/components/schemas/SpecializationResponse"
+  /api/v1/problems/{problemId}:
+    get:
+      tags:
+      - Problems
+      summary: One reported problem
+      operationId: getProblem
+      parameters:
+      - name: problemId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      responses:
+        "200":
+          description: OK
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/ProblemResponse"
+  /api/v1/problems/{problemId}/suggested-type:
+    get:
+      tags:
+      - Problems
+      summary: "Suggested expert type (preliminary, not advice), chosen by fixed rules.\
+        \ 403 SUGGESTION_CONSENT_REQUIRED if the farmer did not allow suggestions."
+      operationId: suggestedType
+      parameters:
+      - name: problemId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      responses:
+        "200":
+          description: OK
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/SuggestedTypeResponse"
+  /api/v1/problem-categories:
+    get:
+      tags:
+      - Problems
+      summary: "Problem categories with their questions, for pickers"
+      operationId: problemCategories
+      responses:
+        "200":
+          description: OK
+          content:
+            '*/*':
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/ProblemCategoryResponse"
   /api/v1/experts:
     get:
       tags:
@@ -1534,6 +1632,7 @@ components:
           type: string
           enum:
           - CROP_ACTIVITY_PHOTO
+          - PROBLEM_PHOTO
           - SOIL_REPORT
           - EXPERT_PHOTO
           - EXPERT_DOCUMENT
@@ -1572,6 +1671,127 @@ components:
       - method
       - uploadId
       - uploadUrl
+    ProblemRequest:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        cycleId:
+          type: string
+          format: uuid
+        categoryId:
+          type: string
+          format: uuid
+        description:
+          type: string
+          maxLength: 1000
+          minLength: 0
+        answers:
+          type: object
+          additionalProperties:
+            type: string
+        photoUploadIds:
+          type: array
+          items:
+            type: string
+            format: uuid
+          maxItems: 5
+          minItems: 1
+      required:
+      - categoryId
+      - cycleId
+      - photoUploadIds
+    NamedItem:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        code:
+          type: string
+        names:
+          type: object
+          additionalProperties:
+            type: string
+      required:
+      - code
+      - id
+      - names
+    ProblemAnswerResponse:
+      type: object
+      properties:
+        questionCode:
+          type: string
+        question:
+          type: object
+          additionalProperties:
+            type: string
+        optionCode:
+          type: string
+        answer:
+          type: object
+          additionalProperties:
+            type: string
+      required:
+      - answer
+      - optionCode
+      - question
+      - questionCode
+    ProblemResponse:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        farmId:
+          type: string
+          format: uuid
+        cycleId:
+          type: string
+          format: uuid
+        crop:
+          $ref: "#/components/schemas/NamedItem"
+        category:
+          $ref: "#/components/schemas/NamedItem"
+        description:
+          type: string
+        answers:
+          type: array
+          items:
+            $ref: "#/components/schemas/ProblemAnswerResponse"
+        photoUrls:
+          type: array
+          items:
+            type: string
+            format: uri
+        suggestedType:
+          $ref: "#/components/schemas/SuggestedTypeResponse"
+          description: Left out if the farmer has not allowed suggestions
+        createdAt:
+          type: string
+          format: date-time
+      required:
+      - answers
+      - category
+      - createdAt
+      - crop
+      - cycleId
+      - farmId
+      - id
+      - photoUrls
+    SuggestedTypeResponse:
+      type: object
+      properties:
+        suggested:
+          $ref: "#/components/schemas/NamedItem"
+        alternatives:
+          type: array
+          items:
+            $ref: "#/components/schemas/NamedItem"
+      required:
+      - alternatives
+      - suggested
     ChooseRoleRequest:
       type: object
       properties:
@@ -2031,6 +2251,82 @@ components:
         language:
           type: string
           pattern: en|hi|mr
+    ProblemSummaryResponse:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        farmId:
+          type: string
+          format: uuid
+        cycleId:
+          type: string
+          format: uuid
+        crop:
+          $ref: "#/components/schemas/NamedItem"
+        category:
+          $ref: "#/components/schemas/NamedItem"
+        createdAt:
+          type: string
+          format: date-time
+      required:
+      - category
+      - createdAt
+      - crop
+      - cycleId
+      - farmId
+      - id
+    ProblemCategoryResponse:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        code:
+          type: string
+        names:
+          type: object
+          additionalProperties:
+            type: string
+        questions:
+          type: array
+          items:
+            $ref: "#/components/schemas/ProblemQuestionResponse"
+      required:
+      - code
+      - id
+      - names
+      - questions
+    ProblemOptionResponse:
+      type: object
+      properties:
+        code:
+          type: string
+        names:
+          type: object
+          additionalProperties:
+            type: string
+      required:
+      - code
+      - names
+    ProblemQuestionResponse:
+      type: object
+      properties:
+        code:
+          type: string
+        names:
+          type: object
+          additionalProperties:
+            type: string
+        options:
+          type: array
+          items:
+            $ref: "#/components/schemas/ProblemOptionResponse"
+      required:
+      - code
+      - names
+      - options
     PublicExpertResponse:
       type: object
       properties:

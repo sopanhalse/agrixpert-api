@@ -1,5 +1,6 @@
 package com.agrixpert.experts.internal;
 
+import com.agrixpert.experts.SpecializationDirectory;
 import java.util.Collection;
 import java.util.List;
 import java.util.Map;
@@ -11,7 +12,9 @@ import tools.jackson.databind.json.JsonMapper;
 
 /** Specialization master data (read-only until the admin master-data screens in M3). */
 @Component
-class SpecializationCatalog {
+class SpecializationCatalog implements SpecializationDirectory {
+
+	private static final String GENERAL = "AGRONOMY";
 
 	private static final TypeReference<Map<String, String>> NAMES = new TypeReference<>() {
 	};
@@ -29,6 +32,20 @@ class SpecializationCatalog {
 			.query((rs, n) -> new SpecializationResponse(rs.getObject("id", UUID.class), rs.getString("code"),
 					json.readValue(rs.getString("names"), NAMES)))
 			.list();
+	}
+
+	@Override
+	public List<SpecializationSummary> summaries(Collection<UUID> ids) {
+		return findAll(ids).stream().map(s -> new SpecializationSummary(s.id(), s.code(), s.names())).toList();
+	}
+
+	@Override
+	public SpecializationSummary general() {
+		UUID id = jdbc.sql("select id from specializations where code = :code")
+			.param("code", GENERAL)
+			.query(UUID.class)
+			.single();
+		return summaries(List.of(id)).getFirst();
 	}
 
 	List<SpecializationResponse> findAll(Collection<UUID> ids) {

@@ -12,6 +12,8 @@ public enum MediaPurpose {
 
 	CROP_ACTIVITY_PHOTO(Role.FARMER, Set.of("image/jpeg", "image/png", "image/webp"), 5L * 1024 * 1024,
 			StorageBucket.MEDIA),
+	PROBLEM_PHOTO(Role.FARMER, Set.of("image/jpeg", "image/png", "image/webp"), 5L * 1024 * 1024,
+			StorageBucket.MEDIA),
 	SOIL_REPORT(Role.FARMER, Set.of("application/pdf", "image/jpeg", "image/png"), 10L * 1024 * 1024,
 			StorageBucket.MEDIA),
 	EXPERT_PHOTO(Role.EXPERT, Set.of("image/jpeg", "image/png", "image/webp"), 5L * 1024 * 1024,

@@ -3,6 +3,7 @@ package com.agrixpert.crops.internal;
 import com.agrixpert.crops.CropEvents.ActivityLogged;
 import com.agrixpert.crops.CropEvents.CropCycleClosed;
 import com.agrixpert.crops.CropEvents.CropCycleStarted;
+import com.agrixpert.crops.CycleAccess;
 import com.agrixpert.farms.FarmAccess;
 import com.agrixpert.media.MediaLibrary;
 import com.agrixpert.media.MediaPurpose;
@@ -35,7 +36,7 @@ interface ActivityRepository extends JpaRepository<ActivityEntity, UUID> {
  * {@link FarmAccess}, so another farmer gets 404 for anything under a farm they do not own.
  */
 @Service
-class CycleService {
+class CycleService implements CycleAccess {
 
 	/** Farmers are in India; "today" for date checks is the Indian calendar day. */
 	static final ZoneId INDIA = ZoneId.of("Asia/Kolkata");
@@ -143,6 +144,13 @@ class CycleService {
 	List<ActivityResponse> activities(UUID cycleId, UUID userId) {
 		owned(cycleId, userId);
 		return activities.findByCycleIdOrderByActivityDateAscCreatedAtAsc(cycleId).stream().map(this::response).toList();
+	}
+
+	@Override
+	@Transactional(readOnly = true)
+	public CycleRef requireOwned(UUID cycleId, UUID userId) {
+		CropCycleEntity cycle = owned(cycleId, userId);
+		return new CycleRef(cycle.getId(), cycle.getFarmId(), cycle.getCropId());
 	}
 
 	private CropCycleEntity owned(UUID cycleId, UUID userId) {
