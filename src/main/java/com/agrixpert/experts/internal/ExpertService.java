@@ -18,7 +18,6 @@ import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
 import org.springframework.http.HttpStatus;
-import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -30,9 +29,6 @@ import org.springframework.transaction.annotation.Transactional;
 @Service
 class ExpertService implements ExpertDirectory {
 
-	/** Basic list until M3 adds ranking and paging. */
-	static final int DIRECTORY_LIMIT = 50;
-
 	private final ExpertRepository experts;
 	private final DocumentRepository documents;
 	private final SpecializationCatalog specializations;
@@ -40,12 +36,13 @@ class ExpertService implements ExpertDirectory {
 	private final MediaLibrary media;
 	private final ExpertViews views;
 	private final AuditLog auditLog;
-	private final JdbcClient jdbc;
+	private final ExpertSearch search;
+	private final WorkingHours workingHours;
 	private final Clock clock;
 
 	ExpertService(ExpertRepository experts, DocumentRepository documents, SpecializationCatalog specializations,
-			CropDirectory crops, MediaLibrary media, ExpertViews views, AuditLog auditLog, JdbcClient jdbc,
-			Clock clock) {
+			CropDirectory crops, MediaLibrary media, ExpertViews views, AuditLog auditLog, ExpertSearch search,
+			WorkingHours workingHours, Clock clock) {
 		this.experts = experts;
 		this.documents = documents;
 		this.specializations = specializations;
@@ -53,7 +50,8 @@ class ExpertService implements ExpertDirectory {
 		this.media = media;
 		this.views = views;
 		this.auditLog = auditLog;
-		this.jdbc = jdbc;
+		this.search = search;
+		this.workingHours = workingHours;
 		this.clock = clock;
 	}
 
@@ -64,12 +62,12 @@ class ExpertService implements ExpertDirectory {
 		ExpertEntity expert = experts.findByUserId(userId).orElse(null);
 		if (expert == null) {
 			return new MyExpertResponse(VerificationStatus.DRAFT, null, null, List.of(),
-					views.missingForSubmission(null, List.of()), true);
+					views.missingForSubmission(null, List.of()), true, null);
 		}
 		List<DocumentEntity> docs = activeDocuments(expert);
 		return new MyExpertResponse(expert.getStatus(), expert.getStatusNote(), views.profile(expert),
 				docs.stream().map(views::document).toList(), views.missingForSubmission(expert, docs),
-				expert.getStatus().editableByExpert());
+				expert.getStatus().editableByExpert(), views.availability(expert));
 	}
 
 	/** Saving the profile for the first time registers the user as an expert. */
@@ -138,35 +136,38 @@ class ExpertService implements ExpertDirectory {
 		return me(userId);
 	}
 
+	/** Only verified experts: nobody else can receive requests (spec 3.7). */
+	@Transactional
+	MyExpertResponse setAvailability(UUID userId, AvailabilityRequest request) {
+		ExpertEntity expert = experts.findWithLockByUserId(userId)
+			.filter(e -> e.getStatus() == VerificationStatus.VERIFIED)
+			.orElseThrow(() -> ApiException.conflict("EXPERT_NOT_VERIFIED", "You can set this once you are verified"));
+		List<WorkingDay> days = request.workingHours();
+		if (days.stream().map(WorkingDay::weekday).distinct().count() != days.size()
+				|| days.stream().anyMatch(d -> !d.from().isBefore(d.to()))) {
+			throw ApiException.badRequest("WORKING_HOURS_INVALID",
+					"Give one period per day, with the start before the end");
+		}
+		expert.setAvailability(request.status());
+		workingHours.replace(expert.getId(), days);
+		return me(userId);
+	}
+
 	// ---- Directory of verified experts --------------------------------------------------
 
-	/** Leaves out the caller's own expert profile: nobody can consult themselves (spec section 2). */
 	@Transactional(readOnly = true)
-	List<PublicExpertResponse> directory(UUID callerId, UUID specializationId, UUID cropId, String language) {
-		StringBuilder sql = new StringBuilder("select e.id from experts e where e.verification_status = 'VERIFIED'"
-				+ " and e.user_id <> :caller");
-		Map<String, Object> params = new java.util.HashMap<>();
-		params.put("caller", callerId);
-		if (specializationId != null) {
-			sql.append(" and exists (select 1 from expert_specializations s where s.expert_id = e.id"
-					+ " and s.specialization_id = :spec)");
-			params.put("spec", specializationId);
-		}
-		if (cropId != null) {
-			sql.append(" and exists (select 1 from expert_crops c where c.expert_id = e.id and c.crop_id = :crop)");
-			params.put("crop", cropId);
-		}
-		if (language != null) {
-			sql.append(" and e.languages @> array[cast(:lang as varchar)]");
-			params.put("lang", language);
-		}
-		sql.append(" order by e.name limit ").append(DIRECTORY_LIMIT);
-		List<UUID> ids = jdbc.sql(sql.toString()).params(params).query(UUID.class).list();
-		return experts.findAllById(ids)
+	List<PublicExpertResponse> search(UUID callerId, ExpertSearch.Filters filters, ExpertSearch.Match match, int offset,
+			int limit) {
+		List<UUID> ranked = search.find(callerId, filters, match, offset, limit);
+		return experts.findAllById(ranked)
 			.stream()
-			.sorted(java.util.Comparator.comparing(ExpertEntity::getName))
+			.sorted(java.util.Comparator.comparingInt(e -> ranked.indexOf(e.getId())))
 			.map(e -> views.publicProfile(e, activeDocuments(e)))
 			.toList();
+	}
+
+	RankingResponse ranking() {
+		return search.ranking();
 	}
 
 	/** Only verified experts can be seen; anything else is reported as not found. */

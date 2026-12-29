@@ -104,6 +104,26 @@ paths:
             '*/*':
               schema:
                 $ref: "#/components/schemas/MyExpertResponse"
+  /api/v1/experts/availability:
+    put:
+      tags:
+      - Experts
+      summary: Set the signed-in expert's status and weekly working hours. Verified
+        experts only.
+      operationId: setAvailability
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/AvailabilityRequest"
+        required: true
+      responses:
+        "200":
+          description: OK
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/MyExpertResponse"
   /api/v1/cycles/{cycleId}:
     get:
       tags:
@@ -760,8 +780,10 @@ paths:
     get:
       tags:
       - Experts
-      summary: "Verified experts, optionally filtered. Ranking and paging arrive in\
-        \ M3."
+      summary: "Verified experts, best match first"
+      description: The match* parameters only affect the order; all others leave out
+        experts who do not fit. See /experts/ranking for how the order is made. Page
+        with offset and limit.
       operationId: list_2
       parameters:
       - name: specializationId
@@ -782,6 +804,76 @@ paths:
         schema:
           type: string
           pattern: "[a-z]{2}"
+      - name: state
+        in: query
+        required: false
+        schema:
+          type: string
+          maxLength: 100
+          minLength: 0
+      - name: district
+        in: query
+        required: false
+        schema:
+          type: string
+          maxLength: 100
+          minLength: 0
+      - name: availableNow
+        in: query
+        required: false
+        schema:
+          type: boolean
+          default: false
+      - name: minRating
+        in: query
+        required: false
+        schema:
+          type: number
+          maximum: 5.0
+          minimum: 1.0
+      - name: minExperience
+        in: query
+        required: false
+        schema:
+          type: integer
+          format: int32
+          maximum: 70
+          minimum: 0
+      - name: matchCropId
+        in: query
+        required: false
+        schema:
+          type: string
+          format: uuid
+      - name: matchSpecializationId
+        in: query
+        required: false
+        schema:
+          type: string
+          format: uuid
+      - name: matchLanguage
+        in: query
+        required: false
+        schema:
+          type: string
+          pattern: "[a-z]{2}"
+      - name: offset
+        in: query
+        required: false
+        schema:
+          type: integer
+          format: int32
+          default: 0
+          minimum: 0
+      - name: limit
+        in: query
+        required: false
+        schema:
+          type: integer
+          format: int32
+          default: 50
+          maximum: 50
+          minimum: 1
       responses:
         "200":
           description: OK
@@ -810,6 +902,20 @@ paths:
             '*/*':
               schema:
                 $ref: "#/components/schemas/PublicExpertResponse"
+  /api/v1/experts/ranking:
+    get:
+      tags:
+      - Experts
+      summary: "How experts are ranked: the factors and their weights, most important\
+        \ first"
+      operationId: expertRanking
+      responses:
+        "200":
+          description: OK
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/RankingResponse"
   /api/v1/experts/me:
     get:
       tags:
@@ -1317,6 +1423,22 @@ components:
       required:
       - degree
       - institution
+    AvailabilityResponse:
+      type: object
+      properties:
+        status:
+          type: string
+          enum:
+          - AVAILABLE
+          - BUSY
+          - OFFLINE
+        workingHours:
+          type: array
+          items:
+            $ref: "#/components/schemas/WorkingDay"
+      required:
+      - status
+      - workingHours
     CropRef:
       type: object
       properties:
@@ -1437,6 +1559,8 @@ components:
             type: string
         editable:
           type: boolean
+        availability:
+          $ref: "#/components/schemas/AvailabilityResponse"
       required:
       - documents
       - editable
@@ -1458,6 +1582,42 @@ components:
       - code
       - id
       - names
+    WorkingDay:
+      type: object
+      properties:
+        weekday:
+          type: integer
+          format: int32
+          maximum: 7
+          minimum: 1
+        from:
+          type: string
+          example: 09:00
+        to:
+          type: string
+          example: 18:00
+      required:
+      - from
+      - to
+      - weekday
+    AvailabilityRequest:
+      type: object
+      properties:
+        status:
+          type: string
+          enum:
+          - AVAILABLE
+          - BUSY
+          - OFFLINE
+        workingHours:
+          type: array
+          items:
+            $ref: "#/components/schemas/WorkingDay"
+          maxItems: 7
+          minItems: 0
+      required:
+      - status
+      - workingHours
     CycleRequest:
       type: object
       properties:
@@ -2382,7 +2542,27 @@ components:
         consultationCount:
           type: integer
           format: int32
+        reviewCount:
+          type: integer
+          format: int32
+        medianResponseMinutes:
+          type: integer
+          format: int32
+        availability:
+          type: string
+          enum:
+          - AVAILABLE
+          - BUSY
+          - OFFLINE
+        nextAvailableAt:
+          type: string
+          format: date-time
+        workingHours:
+          type: array
+          items:
+            $ref: "#/components/schemas/WorkingDay"
       required:
+      - availability
       - bio
       - consultationCount
       - crops
@@ -2391,11 +2571,45 @@ components:
       - languages
       - name
       - qualifications
+      - reviewCount
       - specializations
       - state
       - verifiedDocumentTypes
       - verifiedSince
+      - workingHours
       - yearsExperience
+    RankingFactorResponse:
+      type: object
+      properties:
+        factor:
+          type: string
+          enum:
+          - CROP
+          - SPECIALIZATION
+          - LANGUAGE
+          - AVAILABILITY
+          - RATING
+          - RESPONSE_TIME
+          - EXPERIENCE
+        weight:
+          type: integer
+          format: int32
+      required:
+      - factor
+      - weight
+    RankingResponse:
+      type: object
+      properties:
+        factors:
+          type: array
+          items:
+            $ref: "#/components/schemas/RankingFactorResponse"
+        minReviews:
+          type: integer
+          format: int32
+      required:
+      - factors
+      - minReviews
     AdminExpertSummary:
       type: object
       properties:

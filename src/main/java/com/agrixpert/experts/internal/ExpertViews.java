@@ -1,9 +1,12 @@
 package com.agrixpert.experts.internal;
 
 import com.agrixpert.crops.CropDirectory;
+import com.agrixpert.experts.Availability;
 import com.agrixpert.experts.DocumentType;
 import com.agrixpert.media.MediaLibrary;
 import java.net.URI;
+import java.time.Clock;
+import java.time.Instant;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Set;
@@ -16,11 +19,16 @@ class ExpertViews {
 	private final SpecializationCatalog specializations;
 	private final CropDirectory crops;
 	private final MediaLibrary media;
+	private final WorkingHours workingHours;
+	private final Clock clock;
 
-	ExpertViews(SpecializationCatalog specializations, CropDirectory crops, MediaLibrary media) {
+	ExpertViews(SpecializationCatalog specializations, CropDirectory crops, MediaLibrary media,
+			WorkingHours workingHours, Clock clock) {
 		this.specializations = specializations;
 		this.crops = crops;
 		this.media = media;
+		this.workingHours = workingHours;
+		this.clock = clock;
 	}
 
 	ExpertProfileResponse profile(ExpertEntity e) {
@@ -36,10 +44,19 @@ class ExpertViews {
 			.distinct()
 			.sorted()
 			.toList();
+		List<WorkingDay> hours = workingHours.of(e.getId());
+		Instant now = Instant.now(clock);
+		Availability availability = WorkingHours.effective(e.getAvailability(), hours, now);
 		return new PublicExpertResponse(e.getId(), e.getName(), photoUrl(e), e.getYearsExperience(), e.getBio(),
 				e.getOrganization(), e.getState(), e.getDistrict(), List.copyOf(e.getLanguages()),
 				specializations.findAll(e.getSpecializationIds()), crops(e), qualifications(e), checked,
-				e.getVerifiedAt(), e.getAverageRating(), e.getConsultationCount());
+				e.getVerifiedAt(), e.getAverageRating(), e.getConsultationCount(), e.getReviewCount(),
+				e.getMedianResponseMinutes(), availability,
+				availability == Availability.OFFLINE ? WorkingHours.nextStart(hours, now) : null, hours);
+	}
+
+	AvailabilityResponse availability(ExpertEntity e) {
+		return new AvailabilityResponse(e.getAvailability(), workingHours.of(e.getId()));
 	}
 
 	DocumentResponse document(DocumentEntity d) {

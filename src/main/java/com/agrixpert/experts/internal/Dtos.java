@@ -2,6 +2,7 @@ package com.agrixpert.experts.internal;
 
 import static io.swagger.v3.oas.annotations.media.Schema.RequiredMode.REQUIRED;
 
+import com.agrixpert.experts.Availability;
 import com.agrixpert.experts.DocumentType;
 import com.agrixpert.experts.VerificationStatus;
 import io.swagger.v3.oas.annotations.media.Schema;
@@ -17,6 +18,7 @@ import jakarta.validation.constraints.Size;
 import java.math.BigDecimal;
 import java.net.URI;
 import java.time.Instant;
+import java.time.LocalTime;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -86,7 +88,7 @@ record ExpertProfileResponse(
  * The signed-in expert's account. {@code profile} is null until first saved. {@code statusNote} is
  * the admin's message (documents needed, or reason for rejection or suspension).
  * {@code missingForSubmission} lists what is still needed before "Submit for verification" works:
- * PROFILE, GOVERNMENT_ID, EDUCATION.
+ * PROFILE, GOVERNMENT_ID, EDUCATION. {@code availability} is what the expert chose; null without a profile.
  */
 record MyExpertResponse(
 		@Schema(requiredMode = REQUIRED) VerificationStatus status,
@@ -94,7 +96,36 @@ record MyExpertResponse(
 		ExpertProfileResponse profile,
 		@Schema(requiredMode = REQUIRED) List<DocumentResponse> documents,
 		@Schema(requiredMode = REQUIRED) List<String> missingForSubmission,
-		@Schema(requiredMode = REQUIRED) boolean editable) {
+		@Schema(requiredMode = REQUIRED) boolean editable,
+		AvailabilityResponse availability) {
+}
+
+// ---- Availability ---------------------------------------------------------------------------
+
+/** One working period in Indian time. {@code weekday}: 1 = Monday to 7 = Sunday. */
+record WorkingDay(@Schema(requiredMode = REQUIRED) @Min(1) @Max(7) int weekday,
+		@Schema(requiredMode = REQUIRED, type = "string", example = "09:00") @NotNull LocalTime from,
+		@Schema(requiredMode = REQUIRED, type = "string", example = "18:00") @NotNull LocalTime to) {
+}
+
+/** Replaces both. {@code workingHours}: at most one period per weekday; empty means no fixed hours. */
+record AvailabilityRequest(@NotNull Availability status,
+		@NotNull @Size(max = 7) List<@Valid @NotNull WorkingDay> workingHours) {
+}
+
+record AvailabilityResponse(@Schema(requiredMode = REQUIRED) Availability status,
+		@Schema(requiredMode = REQUIRED) List<WorkingDay> workingHours) {
+}
+
+// ---- Ranking --------------------------------------------------------------------------------
+
+record RankingFactorResponse(@Schema(requiredMode = REQUIRED) RankingFactor factor,
+		@Schema(requiredMode = REQUIRED) int weight) {
+}
+
+/** How experts are ranked, most important first (spec 3.8). */
+record RankingResponse(@Schema(requiredMode = REQUIRED) List<RankingFactorResponse> factors,
+		@Schema(requiredMode = REQUIRED) int minReviews) {
 }
 
 // ---- What farmers see ----------------------------------------------------------------------
@@ -102,7 +133,8 @@ record MyExpertResponse(
 /**
  * A verified expert's public profile. Contact details are never shown; farmers reach experts
  * through consultations (M4). {@code verifiedDocumentTypes} backs the "AgriXpert Verified Expert"
- * badge: which documents an admin checked.
+ * badge: which documents an admin checked. {@code availability} is already OFFLINE outside working
+ * hours; {@code nextAvailableAt} is then the start of the next working period, if hours are set.
  */
 record PublicExpertResponse(
 		@Schema(requiredMode = REQUIRED) UUID id,
@@ -120,7 +152,12 @@ record PublicExpertResponse(
 		@Schema(requiredMode = REQUIRED) List<DocumentType> verifiedDocumentTypes,
 		@Schema(requiredMode = REQUIRED) Instant verifiedSince,
 		BigDecimal averageRating,
-		@Schema(requiredMode = REQUIRED) int consultationCount) {
+		@Schema(requiredMode = REQUIRED) int consultationCount,
+		@Schema(requiredMode = REQUIRED) int reviewCount,
+		Integer medianResponseMinutes,
+		@Schema(requiredMode = REQUIRED) Availability availability,
+		Instant nextAvailableAt,
+		@Schema(requiredMode = REQUIRED) List<WorkingDay> workingHours) {
 }
 
 // ---- Admin ---------------------------------------------------------------------------------

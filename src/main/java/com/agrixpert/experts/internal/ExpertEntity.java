@@ -1,5 +1,6 @@
 package com.agrixpert.experts.internal;
 
+import com.agrixpert.experts.Availability;
 import com.agrixpert.experts.VerificationStatus;
 import com.agrixpert.shared.persistence.BaseEntity;
 import jakarta.persistence.CollectionTable;
@@ -73,6 +74,16 @@ class ExpertEntity extends BaseEntity {
 
 	@Column(name = "consultation_count", nullable = false)
 	private int consultationCount;
+
+	@Column(name = "review_count", nullable = false)
+	private int reviewCount;
+
+	@Column(name = "median_response_minutes")
+	private Integer medianResponseMinutes;
+
+	@Enumerated(EnumType.STRING)
+	@Column(name = "availability_status", nullable = false)
+	private Availability availability = Availability.OFFLINE;
 
 	@ElementCollection
 	@CollectionTable(name = "expert_specializations", joinColumns = @JoinColumn(name = "expert_id"))
@@ -193,6 +204,22 @@ class ExpertEntity extends BaseEntity {
 
 	int getConsultationCount() {
 		return consultationCount;
+	}
+
+	int getReviewCount() {
+		return reviewCount;
+	}
+
+	Integer getMedianResponseMinutes() {
+		return medianResponseMinutes;
+	}
+
+	Availability getAvailability() {
+		return availability;
+	}
+
+	void setAvailability(Availability availability) {
+		this.availability = availability;
 	}
 
 	Set<UUID> getSpecializationIds() {

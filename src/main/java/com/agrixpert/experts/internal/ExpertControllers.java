@@ -5,7 +5,13 @@ import com.agrixpert.shared.security.CurrentUser;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
+import jakarta.validation.constraints.DecimalMax;
+import jakarta.validation.constraints.DecimalMin;
+import jakarta.validation.constraints.Max;
+import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.Pattern;
+import jakarta.validation.constraints.Size;
+import java.math.BigDecimal;
 import java.util.List;
 import java.util.UUID;
 import org.springframework.http.HttpStatus;
@@ -80,12 +86,41 @@ class ExpertDirectoryController {
 
 	@GetMapping("/experts")
 	@PreAuthorize("hasAnyRole('FARMER', 'EXPERT', 'ADMIN')")
-	@Operation(summary = "Verified experts, optionally filtered. Ranking and paging arrive in M3.")
+	@Operation(summary = "Verified experts, best match first",
+			description = "The match* parameters only affect the order; all others leave out experts who do not fit. "
+					+ "See /experts/ranking for how the order is made. Page with offset and limit.")
 	List<PublicExpertResponse> list(@AuthenticationPrincipal Jwt jwt,
 			@RequestParam(required = false) UUID specializationId,
 			@RequestParam(required = false) UUID cropId,
-			@RequestParam(required = false) @Pattern(regexp = "[a-z]{2}") String language) {
-		return service.directory(CurrentUser.from(jwt).userId(), specializationId, cropId, language);
+			@RequestParam(required = false) @Pattern(regexp = "[a-z]{2}") String language,
+			@RequestParam(required = false) @Size(max = 100) String state,
+			@RequestParam(required = false) @Size(max = 100) String district,
+			@RequestParam(defaultValue = "false") boolean availableNow,
+			@RequestParam(required = false) @DecimalMin("1") @DecimalMax("5") BigDecimal minRating,
+			@RequestParam(required = false) @Min(0) @Max(70) Integer minExperience,
+			@RequestParam(required = false) UUID matchCropId,
+			@RequestParam(required = false) UUID matchSpecializationId,
+			@RequestParam(required = false) @Pattern(regexp = "[a-z]{2}") String matchLanguage,
+			@RequestParam(defaultValue = "0") @Min(0) int offset,
+			@RequestParam(defaultValue = "50") @Min(1) @Max(50) int limit) {
+		return service.search(CurrentUser.from(jwt).userId(),
+				new ExpertSearch.Filters(specializationId, cropId, language, state, district, availableNow, minRating,
+						minExperience),
+				new ExpertSearch.Match(matchCropId, matchSpecializationId, matchLanguage), offset, limit);
+	}
+
+	@GetMapping("/experts/ranking")
+	@PreAuthorize("hasAnyRole('FARMER', 'EXPERT', 'ADMIN')")
+	@Operation(summary = "How experts are ranked: the factors and their weights, most important first")
+	RankingResponse expertRanking() {
+		return service.ranking();
+	}
+
+	@PutMapping("/experts/availability")
+	@PreAuthorize("hasRole('EXPERT')")
+	@Operation(summary = "Set the signed-in expert's status and weekly working hours. Verified experts only.")
+	MyExpertResponse setAvailability(@AuthenticationPrincipal Jwt jwt, @Valid @RequestBody AvailabilityRequest request) {
+		return service.setAvailability(CurrentUser.from(jwt).userId(), request);
 	}
 
 	@GetMapping("/experts/{expertId}")
